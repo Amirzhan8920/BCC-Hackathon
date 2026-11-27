@@ -23,7 +23,7 @@ def _c(s: str) -> str:
 
 
 def _q(s: str, limit: int = 220) -> str:
-    s = " ".join(s.split())
+    s = " ".join(s.replace("**", "").split())  # markdown-разметку исходника в цитате не показываем
     return s if len(s) <= limit else s[: limit - 1] + "…"
 
 
