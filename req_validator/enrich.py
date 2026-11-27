@@ -43,6 +43,20 @@ def defect_type(f: Finding) -> str:
     return CRIT_TO_TYPE.get(f.criterion, "incompleteness")
 
 
+def _stems(s: str) -> set[str]:
+    return {w[:5] for w in re.findall(r"[а-яёa-z0-9=]{3,}", s.lower())}
+
+
+def _pick_default(options: list[str], recommendation: str) -> str:
+    """Дефолт — вариант, ближе всего совпадающий с рекомендацией «как исправить» из находок; «другое/уточнить» — никогда."""
+    if not options:
+        return ""
+    rec = _stems(recommendation)
+    cands = [o for o in options if not re.search(r"(другое|иное|уточнить)", o, re.I)] or options
+    best = max(cands, key=lambda o: (len(_stems(o) & rec), -cands.index(o)))
+    return best
+
+
 def enrich_questions(rep: Report) -> None:
     by_fid = {f.fid: f for f in rep.all_findings(True)}
     for q in rep.verdict.questions:
@@ -55,7 +69,7 @@ def enrich_questions(rep: Report) -> None:
         q.why = (fs[0].problem if fs and len(fs[0].problem) <= 220 else TYPE_WHY[types[0]])
         low = (q.text + " " + q.quote).lower()
         q.topic = next((name for name, pat in TOPICS if re.search(pat, low)), "прочее")
-        q.default = q.options[0] if q.options else ""
+        q.default = _pick_default(q.options, " ".join(f.recommendation for f in fs))
     risk = lambda q: (-SEV_W.get(q.priority, 1) * (1 + 0.25 * (len(q.fids) - 1)))  # noqa: E731
     rep.verdict.questions.sort(key=risk)
     for i, q in enumerate(rep.verdict.questions, 1):

@@ -204,7 +204,7 @@ def render_markdown(rep: Report) -> str:
         for q in v.questions:
             topics.setdefault(q.topic or "прочее", []).append(q)
         for topic, qs in topics.items():
-            L += [f"### {topic.capitalize()}", "",
+            L += [f"### {topic[0].upper() + topic[1:]}", "",
                   "| № | Приоритет | Вопрос | Почему важно | Кому | Тип дефекта · цитата | Варианты ответа | Закрывает |",
                   "|---|---|---|---|---|---|---|---|"]
             for q in qs:
