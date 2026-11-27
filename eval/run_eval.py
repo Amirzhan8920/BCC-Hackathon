@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+from concurrent.futures import ThreadPoolExecutor
 import re
 import statistics as st
 import sys
@@ -96,11 +98,32 @@ def eval_mode(mode: str, rows: list[dict], split: str, llm: StructuredLLM | None
     degraded = 0
     per_item = []
     by_id = {r["id"]: r for r in all_rows}
-    for r in rows:
+    judge_usage = Usage()
+    rules_pl = Pipeline(mode="rules")
+
+    def work(r):
+        """Всё, что ходит в модель, — в потоке; агрегация ниже — последовательно."""
         ctx = [(x["id"], x["text"]) for x in all_rows if r["pair_id"] and x["pair_id"] == r["pair_id"] and x["id"] != r["id"]]
         t0 = time.time()
         a = pl.analyze(r["text"], ctx, r["domain"])
-        times.append(time.time() - t0)
+        el = time.time() - t0
+        jr = None
+        if judge is not None and r["expected_questions"] and a.questions:
+            from req_validator.agents.llm_agents import llm_judge
+
+            jr = llm_judge(judge, r["text"], r["expected_questions"], a.questions, judge_usage)
+        after = None
+        if not r["is_clean"]:
+            after = (pl.refine(a, {q.qid: None for q in a.questions}, ctx, with_ac=False).score_after
+                     if a.questions else a.score.score)
+        gold_fixed = None if r["is_clean"] else rules_pl.analyze(r["fixed_version"]).score.score
+        return r, a, el, jr, after, gold_fixed
+
+    workers = int(os.getenv("EVAL_WORKERS", "8")) if llm is not None else 1
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        done = list(ex.map(work, rows))
+    for r, a, el, jr, after_score, gold_fixed in done:
+        times.append(el)
         degraded += a.degraded
         for k in ("calls", "cached", "tokens_in", "tokens_out"):
             setattr(usage_tot, k, getattr(usage_tot, k) + getattr(a.usage, k))
@@ -123,8 +146,7 @@ def eval_mode(mode: str, rows: list[dict], split: str, llm: StructuredLLM | None
             sc_clean.append(a.score.score)
         else:
             sc_before.append(a.score.score)
-            sc_gold.append(pl.analyze(r["fixed_version"], [], r["domain"]).score.score if mode == "rules" or not llm
-                           else Pipeline(mode="rules").analyze(r["fixed_version"]).score.score)
+            sc_gold.append(gold_fixed)
         qs = a.questions
         q_per.append(len(qs))
         for q in qs:
@@ -135,21 +157,13 @@ def eval_mode(mode: str, rows: list[dict], split: str, llm: StructuredLLM | None
         dups.append(sum(SequenceMatcher(None, norm(qs[i].text), norm(qs[j].text)).ratio() >= 0.62 for i, j in pairs))
         for e in r["expected_questions"]:
             covers_lex.append(lexical_cover(e, qs) >= 0.35)
-        if judge is not None and r["expected_questions"] and qs:
-            from req_validator.agents.llm_agents import llm_judge
-
-            j = llm_judge(judge, r["text"], r["expected_questions"], qs, usage_tot)
-            if j is not None:
-                covers_judge += [bool(x) for x in j.covered[: len(r["expected_questions"])]]
-                for it in j.items:
-                    for k in rubric:
-                        rubric[k].append(getattr(it, k))
-        # refine с ответами по умолчанию (интерактивный цикл без человека)
-        if not r["is_clean"] and qs:
-            rf = pl.refine(a, {q.qid: None for q in qs}, ctx, with_ac=False)
-            sc_after.append(rf.score_after)
-        elif not r["is_clean"]:
-            sc_after.append(a.score.score)
+        if jr is not None:
+            covers_judge += [bool(x) for x in jr.covered[: len(r["expected_questions"])]]
+            for it in jr.items:
+                for k in rubric:
+                    rubric[k].append(getattr(it, k))
+        if after_score is not None:
+            sc_after.append(after_score)
         per_item.append({"id": r["id"], "gold": sorted(gold), "pred": sorted(pred), "questions": len(qs),
                          "score": a.score.score, "degraded": a.degraded})
     n = len(rows)
@@ -180,6 +194,7 @@ def eval_mode(mode: str, rows: list[dict], split: str, llm: StructuredLLM | None
         "cost_per_req_usd": round(usage_tot.cost_usd / n, 5) if n else 0,
         "tokens_per_req": round((usage_tot.tokens_in + usage_tot.tokens_out) / n) if n else 0,
         "llm_calls": usage_tot.calls, "cache_hits": usage_tot.cached,
+        "judge_cost_usd": round(judge_usage.cost_usd, 4), "judge_calls": judge_usage.calls,
         "items": per_item,
     }
     return out

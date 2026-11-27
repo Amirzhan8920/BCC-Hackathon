@@ -122,7 +122,8 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                         criterion="Полнота набора",
                         severity="значительный",
                         quote=q,
-                        problem="Чек-лист ревью не заполнен: во всех пунктах оставлены варианты шаблона «Да / Нет».",
+                        problem="Чек-лист ревью не заполнен: во всех пунктах оставлены варианты шаблона «Да / Нет». "
+                        "Не подтверждены пункты: " + "; ".join(_unchecked_items(lines)) + ".",
                         recommendation="Пройти чек-лист и проставить отметки с примечаниями.",
                         question="Кто проводит ревью по чек-листу и когда будут проставлены отметки?",
                         scope="set",
@@ -319,6 +320,18 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                         source="rule",
                     )
                 )
+    return out
+
+
+def _unchecked_items(lines: list[str]) -> list[str]:
+    """Первые ячейки строк чек-листа, где оставлен шаблон «Да / Нет» (каждый пункт — отдельная непроверенная гарантия)."""
+    out = []
+    for ln in lines:
+        st = ln.strip()
+        if st.startswith("|") and re.search(r"Да / Нет", st):
+            first = next((c.strip().replace("**", "") for c in st.strip("|").split("|") if c.strip()), "")
+            if first and first not in out:
+                out.append(first[:90])
     return out
 
 
