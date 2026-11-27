@@ -200,6 +200,13 @@ def eval_mode(mode: str, rows: list[dict], split: str, llm: StructuredLLM | None
     return out
 
 
+def time_cost(r) -> tuple[str, str]:
+    """Время и стоимость честны только для свежих вызовов: при ответах из кэша пишем «из кэша»."""
+    if r.get("llm_calls") and r.get("cache_hits", 0) > 0:
+        return "из кэша", "из кэша"
+    return f"{r['time_per_req_s']:.2f} с", f"{r['cost_per_req_usd']:.4f}"
+
+
 def fmt(x, pct=False):
     if x is None:
         return "—"
@@ -240,7 +247,7 @@ def render(results: list[dict], meta: dict) -> str:
         L.append(f"| {r['mode']} | {r['split']} | {fmt(r['micro']['precision'])} | {fmt(r['micro']['recall'])} | **{fmt(r['micro']['f1'])}** | "
                  f"{fmt(r['macro_f1'])} | {fmt(r['span_hit'], True)} | {fmt(r['fpr_clean'], True)} ({r['clean_n']}) | {fmt(q['per_requirement'])} | "
                  f"{fmt(q['coverage_lexical'], True)} | {fmt(q['coverage_judge'], True)} | {fmt(q['rubric_mean'])} | "
-                 f"{r['time_per_req_s']:.2f} с | {r['cost_per_req_usd']:.4f} |")
+                 f"{time_cost(r)[0]} | {time_cost(r)[1]} |")
     L.append("")
     for split in ("dev", "dev_b", "independent"):
         rs = [r for r in results if r["split"] == split]
@@ -275,8 +282,8 @@ def render(results: list[dict], meta: dict) -> str:
           "- Циклы настройки «правка → замер» шли только на dev; dev_b в них не участвовал, но автор правил его видел. "
           "Записи из выданного документа (T-*) лежат в dev.",
           "- Время — на одно требование (анализ: детектор, вопросы, критик), стоимость — по ценам из `config/default.toml`. "
-          "Цифры получены прогоном `--fresh` (без чтения кэша); при обычном запуске ответы берутся из кэша и время близко к нулю. "
-          "Стоимость LLM-судьи в «$/треб.» не входит.", ""]
+          "Если часть ответов пришла из кэша, вместо цифр стоит «из кэша»; честные цифры даёт `--fresh`. "
+          "Стоимость LLM-судьи в «$/треб.» не входит." + (f" {meta['timing_note']}" if meta.get("timing_note") else ""), ""]
     return "\n".join(L)
 
 
@@ -293,7 +300,7 @@ def update_readme(results: list[dict]) -> None:
         cov = q["coverage_judge"] if q["coverage_judge"] is not None else q["coverage_lexical"]
         tag = "judge" if q["coverage_judge"] is not None else "лекс."
         rows.append(f"| {r['mode']} | {r['split']} | **{fmt(r['micro']['f1'])}** | {fmt(r['macro_f1'])} | {fmt(r['fpr_clean'], True)} | "
-                    f"{fmt(cov, True)} ({tag}) | {fmt(q['rubric_mean'])} | {r['time_per_req_s']:.2f} с | {r['cost_per_req_usd']:.4f} |")
+                    f"{fmt(cov, True)} ({tag}) | {fmt(q['rubric_mean'])} | {time_cost(r)[0]} | {time_cost(r)[1]} |")
     for m in ("llm", "hybrid"):
         if not any(r["mode"] == m for r in results):
             rows.append(f"| {m} | — | **не измерено** (нет ключа LLM) | — | — | — | — | — | — |")
@@ -313,7 +320,18 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default=str(ROOT / "eval" / "results.md"))
     ap.add_argument("--no-readme", action="store_true")
     ap.add_argument("--fresh", action="store_true", help="не читать кэш LLM (реальные время и стоимость), кэш обновляется")
+    ap.add_argument("--render-only", action="store_true", help="перерисовать results.md и README из results.json без запросов")
+    ap.add_argument("--timing-note", default="", help="примечание о времени/стоимости (например, из прогона без кэша)")
     a = ap.parse_args(argv)
+    if a.render_only:
+        d = json.loads(Path(a.out).with_suffix(".json").read_text(encoding="utf-8"))
+        if a.timing_note:
+            d["meta"]["timing_note"] = a.timing_note
+        Path(a.out).write_text(render(d["results"], d["meta"]), encoding="utf-8")
+        Path(a.out).with_suffix(".json").write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
+        if not a.no_readme:
+            update_readme(d["results"])
+        return 0
     load_dotenv(ROOT / ".env")
     rows = load_rows()
     llm = StructuredLLM.from_config()
