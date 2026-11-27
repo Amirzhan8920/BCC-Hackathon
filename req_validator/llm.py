@@ -304,9 +304,14 @@ def _chain_members() -> list[BaseLLM]:
 
 
 def make_llm(provider: str | None = None) -> BaseLLM:
-    p = (provider or os.getenv("LLM_PROVIDER") or "gemini").lower()
+    p = (provider or os.getenv("LLM_PROVIDER") or "chain").lower()
     if p == "chain":
-        return ChainLLM(_chain_members())
+        members = _chain_members()
+        if not members:
+            nl = NoLLM()
+            nl.no_keys = True  # ключей нет — работаем на правилах, отчёт помечается
+            return nl
+        return ChainLLM(members)
     if p == "gemini":
         return GeminiLLM()
     if p in ("openai", "ollama", "openrouter", "groq", "vllm"):

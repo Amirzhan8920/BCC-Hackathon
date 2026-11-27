@@ -26,8 +26,9 @@ TYPES = {
 }
 SEVERITIES = ("critical", "major", "minor")
 
-# holdout: не смотреть при настройке правил и промптов (пары противоречий — целиком)
-HOLDOUT = {
+# dev_b: не использовался для итеративной настройки (замеров «правка → метрика»), НО автор правил видел
+# эти тексты при разработке, поэтому это НЕ независимый holdout. Независимая проверка — data/independent/.
+DEV_B = {
     "B-03", "B-05", "B-11", "B-14", "B-16", "B-17", "B-18", "B-22", "B-25", "B-26", "B-28", "B-29",
     "B-33", "B-36", "B-39", "B-44", "B-45", "B-46", "B-50", "B-51", "B-54", "B-57", "B-58", "B-61",
     "B-63", "B-64",
@@ -482,7 +483,7 @@ def validate(rows: list[dict]) -> None:
 
 def main() -> None:
     for r in R:
-        r["split"] = "holdout" if r["id"] in HOLDOUT else "dev"
+        r["split"] = "dev_b" if r["id"] in DEV_B else "dev"
     validate(R)
     out = HERE / "dataset.jsonl"
     with out.open("w", encoding="utf-8") as fh:

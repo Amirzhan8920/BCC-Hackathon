@@ -1,14 +1,18 @@
 {
  "meta": {
-  "date": "2026-11-27 14:22",
+  "date": "2026-11-27 14:46",
   "n_total": 85,
   "n_dev": 59,
-  "n_holdout": 26,
+  "n_dev_b": 26,
   "providers": "rules-only",
   "skipped": [
    "llm",
    "hybrid"
-  ]
+  ],
+  "not_measured_splits": [
+   "independent"
+  ],
+  "n_independent": 0
  },
  "results": [
   {
@@ -17,11 +21,11 @@
    "n": 59,
    "degraded": 0,
    "micro": {
-    "precision": 0.985,
+    "precision": 0.97,
     "recall": 0.865,
-    "f1": 0.921
+    "f1": 0.914
    },
-   "macro_f1": 0.94,
+   "macro_f1": 0.935,
    "per_type": {
     "ambiguity": {
      "precision": 1.0,
@@ -69,12 +73,12 @@
      "fn": 0
     },
     "missing_edge_cases": {
-     "precision": 1.0,
+     "precision": 0.929,
      "recall": 1.0,
-     "f1": 1.0,
+     "f1": 0.963,
      "support": 13,
      "tp": 13,
-     "fp": 0,
+     "fp": 1,
      "fn": 0
     },
     "inconsistent_terms": {
@@ -96,7 +100,7 @@
      "fn": 0
     }
    },
-   "span_hit": 0.953,
+   "span_hit": 0.938,
    "fpr_clean": 0.0,
    "clean_n": 10,
    "questions": {
@@ -105,7 +109,7 @@
     "anchored": 1,
     "fields_complete": 1,
     "duplicates_per_req": 0,
-    "coverage_lexical": 0.727,
+    "coverage_lexical": 0.709,
     "coverage_judge": null,
     "rubric": {
      "specificity": null,
@@ -117,8 +121,8 @@
    },
    "score": {
     "defective": 71.592,
-    "after_refine_defaults": 79.633,
-    "gold_fixed": 89.388,
+    "after_refine_defaults": 79.469,
+    "gold_fixed": 89,
     "clean": 99
    },
    "time_per_req_s": 0.001,
@@ -561,9 +565,10 @@
      ],
      "pred": [
       "ambiguity",
-      "incompleteness"
+      "incompleteness",
+      "missing_edge_cases"
      ],
-     "questions": 2,
+     "questions": 3,
      "score": 59,
      "degraded": false
     },
@@ -603,7 +608,7 @@
       "missing_edge_cases",
       "missing_nfr"
      ],
-     "questions": 2,
+     "questions": 1,
      "score": 77,
      "degraded": false
     },
@@ -838,7 +843,7 @@
   },
   {
    "mode": "rules",
-   "split": "holdout",
+   "split": "dev_b",
    "n": 26,
    "degraded": 0,
    "micro": {
@@ -943,7 +948,7 @@
    "score": {
     "defective": 70.095,
     "after_refine_defaults": 78.095,
-    "gold_fixed": 90.81,
+    "gold_fixed": 89.952,
     "clean": 95
    },
    "time_per_req_s": 0.001,

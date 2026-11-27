@@ -3,7 +3,7 @@
  "clean": 15,
  "split": {
   "dev": 59,
-  "holdout": 26
+  "dev_b": 26
  },
  "domains": {
   "cards": 13,

@@ -1,11 +1,11 @@
 """Eval одной командой:
 
-    python eval/run_eval.py                 # все режимы, для которых есть ключ (rules всегда), dev + holdout
+    python eval/run_eval.py                 # все режимы, для которых есть ключ (rules всегда), dev + dev_b + independent
     python eval/run_eval.py --modes rules   # только правила (офлайн, бесплатно)
     python eval/run_eval.py --judge         # + LLM-as-judge качества вопросов
 
 Метрики (на уровне «требование × тип дефекта»):
-* precision / recall / F1 по каждому из 8 типов, micro и macro, на dev и holdout;
+* precision / recall / F1 по каждому из 8 типов, micro и macro, на dev, dev_b и (если есть) independent;
 * span-hit: доля верно найденных типов, где цитата агента пересекается с размеченным span;
 * FPR на чистых требованиях: доля чистых, на которых агент нашёл хоть один дефект;
 * вопросы: число на требование, привязка к цитате, полнота полей (why/адресат/приоритет/варианты/дефолт),
@@ -45,7 +45,15 @@ STOP = {"какой", "какая", "какие", "каких", "какую", "�
 
 
 def load_rows() -> list[dict]:
-    return [json.loads(x) for x in (ROOT / "data" / "dataset.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    rows = [json.loads(x) for x in (ROOT / "data" / "dataset.jsonl").read_text(encoding="utf-8").splitlines() if x.strip()]
+    ind = ROOT / "data" / "independent" / "dataset.jsonl"
+    if ind.exists():  # независимый набор: автор не видел правил (data/independent/README.md)
+        for x in ind.read_text(encoding="utf-8").splitlines():
+            if x.strip():
+                r = json.loads(x)
+                r["split"] = "independent"
+                rows.append(r)
+    return rows
 
 
 def stems(s: str) -> set[str]:
@@ -199,11 +207,16 @@ def selfcheck_line() -> str:
 
 def render(results: list[dict], meta: dict) -> str:
     L = [f"# Результаты eval", "", f"Дата: {meta['date']}. Датасет: `data/dataset.jsonl` ({meta['n_total']} требований; "
-         f"dev {meta['n_dev']}, holdout {meta['n_holdout']}). Провайдеры: {meta['providers']}.", "",
-         f"Регрессия документного прогона: **{selfcheck_line()}**.", ""]
+         f"dev {meta['n_dev']}, dev_b {meta['n_dev_b']}, independent {meta['n_independent']}). Провайдеры: {meta['providers']}.", "",
+         f"Регрессия документного прогона: **{selfcheck_line()}**.", "",
+         "> **Независимой оценки здесь нет.** Автор правил видел все записи dev и dev_b, поэтому обе строки — оценка на данных "
+         "разработки и она оптимистична. dev_b лишь не участвовал в циклах «правка правила → замер». Независимая проверка — "
+         "набор от человека, который не видел правил: `data/independent/` (20–30 требований).", ""]
     if meta.get("skipped"):
-        L += [f"> Пропущены режимы: {', '.join(meta['skipped'])} — нет ключа LLM (`DEEPSEEK_API_KEY` / `GEMINI_API_KEY` в `.env`). "
-              "Запуск: `python eval/run_eval.py --judge`.", ""]
+        L += [f"> **Не измерено**: режимы {', '.join(meta['skipped'])} (нет ключа LLM: `DEEPSEEK_API_KEY` / `GEMINI_API_KEY` в `.env`). "
+              "Цифр для них нет; запуск: `python eval/run_eval.py --judge`.", ""]
+    if meta.get("not_measured_splits"):
+        L += [f"> **Не измерено**: сплит {', '.join(meta['not_measured_splits'])} — нет данных (`data/independent/dataset.jsonl` не создан).", ""]
     L += ["## Сводка по режимам", "",
           "| Режим | Сплит | micro P | micro R | micro F1 | macro F1 | span-hit | FPR чистых | вопросов/треб. | покрытие вопросов (лекс.) | покрытие (judge) | рубрика 1–5 | время/треб. | $/треб. |",
           "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -214,7 +227,7 @@ def render(results: list[dict], meta: dict) -> str:
                  f"{fmt(q['coverage_lexical'], True)} | {fmt(q['coverage_judge'], True)} | {fmt(q['rubric_mean'])} | "
                  f"{r['time_per_req_s']:.2f} с | {r['cost_per_req_usd']:.4f} |")
     L.append("")
-    for split in ("dev", "holdout"):
+    for split in ("dev", "dev_b", "independent"):
         rs = [r for r in results if r["split"] == split]
         if not rs:
             continue
@@ -244,7 +257,8 @@ def render(results: list[dict], meta: dict) -> str:
           "- Покрытие вопросов (лекс.) — доля expected_questions, для которых у агента есть вопрос с перекрытием основ слов ≥ 35%. "
           "Покрытие (judge) и рубрика — LLM-as-judge по `prompts/judge.md` (конкретность, привязка к тексту, полезность, отсутствие дублей, 1–5). "
           "Судья — та же модель, что и агент, поэтому оценка может быть завышена; лексическая метрика — независимая нижняя граница.",
-          "- Правила настраивались только на dev; holdout запускается для отчёта. Записи из выданного документа (T-*) лежат в dev.",
+          "- Циклы настройки «правка → замер» шли только на dev; dev_b в них не участвовал, но автор правил его видел. "
+          "Записи из выданного документа (T-*) лежат в dev.",
           "- Время — на одно требование, включая вызовы LLM (с кэшем повторный прогон почти мгновенный); стоимость — по ценам из `config/default.toml`.", ""]
     return "\n".join(L)
 
@@ -263,6 +277,11 @@ def update_readme(results: list[dict]) -> None:
         tag = "judge" if q["coverage_judge"] is not None else "лекс."
         rows.append(f"| {r['mode']} | {r['split']} | **{fmt(r['micro']['f1'])}** | {fmt(r['macro_f1'])} | {fmt(r['fpr_clean'], True)} | "
                     f"{fmt(cov, True)} ({tag}) | {fmt(q['rubric_mean'])} | {r['time_per_req_s']:.2f} с | {r['cost_per_req_usd']:.4f} |")
+    for m in ("llm", "hybrid"):
+        if not any(r["mode"] == m for r in results):
+            rows.append(f"| {m} | — | **не измерено** (нет ключа LLM) | — | — | — | — | — | — |")
+    if not any(r["split"] == "independent" for r in results):
+        rows.append("| любой | independent | **не измерено** (нет независимого набора, см. `data/independent/`) | — | — | — | — | — | — |")
     block = "\n".join(rows) + f"\n\nПолные таблицы (P/R/F1 по 8 типам, качество вопросов, скоринг): [`eval/results.md`](eval/results.md). Регрессия: {selfcheck_line()}."
     s = s[: s.index(a) + len(a)] + "\n" + block + "\n" + s[s.index(b):]
     p.write_text(s, encoding="utf-8")
@@ -271,7 +290,7 @@ def update_readme(results: list[dict]) -> None:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--modes", default="rules,llm,hybrid")
-    ap.add_argument("--splits", default="dev,holdout")
+    ap.add_argument("--splits", default="dev,dev_b,independent")
     ap.add_argument("--judge", action="store_true", help="LLM-as-judge качества вопросов")
     ap.add_argument("--limit", type=int, default=0, help="только первые N записей сплита (отладка)")
     ap.add_argument("--out", default=str(ROOT / "eval" / "results.md"))
@@ -288,16 +307,21 @@ def main(argv=None) -> int:
             modes.append(m)
     judge = llm if (a.judge and llm.available) else None
     results = []
+    not_measured = []
     for split in a.splits.split(","):
         sr = [r for r in rows if r["split"] == split]
+        if not sr:
+            not_measured.append(split)
+            continue
         if a.limit:
             sr = sr[: a.limit]
         for m in modes:
             print(f"[eval] {m} / {split}: {len(sr)} требований…", file=sys.stderr, flush=True)
             results.append(eval_mode(m, sr, split, llm if m != "rules" else None, judge, rows))
     meta = {"date": datetime.now().strftime("%Y-%m-%d %H:%M"), "n_total": len(rows),
-            "n_dev": sum(r["split"] == "dev" for r in rows), "n_holdout": sum(r["split"] == "holdout" for r in rows),
-            "providers": llm.label, "skipped": skipped}
+            "n_dev": sum(r["split"] == "dev" for r in rows), "n_dev_b": sum(r["split"] == "dev_b" for r in rows),
+            "providers": llm.label, "skipped": skipped, "not_measured_splits": not_measured,
+            "n_independent": sum(r["split"] == "independent" for r in rows)}
     md = render(results, meta)
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(md, encoding="utf-8")
