@@ -6,7 +6,7 @@
     refine(ответы) → рерайтер → повторная проверка → diff «было/стало» + оставшиеся вопросы + AC (Gherkin)
 
 Режимы: rules (без LLM), llm (LLM-детектор без правил-дефектов, правила — только подсказки),
-hybrid (объединение: правила + LLM, критик снимает лишнее). Если LLM недоступна — degraded → rules.
+hybrid (правила + противоречия от LLM + LLM-находки типов, подтверждённых правилами; прочие гипотезы LLM — в rejected). Если LLM недоступна — degraded → rules.
 """
 from __future__ import annotations
 
@@ -67,13 +67,24 @@ class Pipeline:
             candidates = rule_defects
         elif self.mode == "llm":
             candidates = llm_defects
-        else:  # hybrid: LLM подтвердила/дополнила подсказки; правила с высокой точностью добавляем всегда
-            candidates = llm_defects + [d for d in rule_defects if d.key not in {x.key for x in llm_defects}]
+        else:
+            # hybrid (политика выбрана по eval на dev, см. eval/results.md): модель добавляет то, в чём она
+            # сильнее правил, — противоречия (в т. ч. с соседними требованиями) — и уточняет типы, которые
+            # подтвердили правила. Прочие гипотезы модели (на чистых требованиях она «находит» дефекты в 90%
+            # случаев) не считаются дефектами и показываются как неподтверждённые.
+            rule_types = {d.type.value for d in rule_defects}
+            accepted, hypotheses = [], []
+            for d in llm_defects:
+                (accepted if d.type.value == "contradiction" or d.type.value in rule_types else hypotheses).append(d)
+            for d in hypotheses:
+                d.explanation = (d.explanation + " [гипотеза LLM, не подтверждена правилами]").strip()
+            res.rejected += hypotheses
+            candidates = accepted + [d for d in rule_defects if d.key not in {x.key for x in accepted}]
 
         # 2. критик дефектов: дословная цитата, источник противоречия
         ctx = dict(context)
         defects, rejected = verify_defects(candidates, text, ctx)
-        res.rejected = rejected
+        res.rejected += rejected
 
         # 3. вопросы: LLM пишет, шаблоны страхуют дефекты без вопроса
         questions: list[Question] = []

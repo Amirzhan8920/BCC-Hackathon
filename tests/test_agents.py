@@ -187,7 +187,10 @@ def test_hybrid_pipeline_with_fake_llm():
     r = pl.analyze("Система должна быстро блокировать карту по запросу клиента.")
     assert not r.degraded
     assert any("AES-512" in d.span for d in r.rejected)  # галлюцинация отсечена критиком
-    assert {"ambiguity", "missing_edge_cases"} <= r.types
+    assert "ambiguity" in r.types  # тип подтверждён правилами — LLM-находка принята
+    # тип, который правила не подтвердили, — гипотеза LLM: не дефект, но видна аналитику
+    assert "missing_edge_cases" not in r.types
+    assert any(d.type.value == "missing_edge_cases" and "гипотеза LLM" in d.explanation for d in r.rejected)
     assert r.questions[0].source == "llm" and r.questions[0].priority == "блокер"
     rf = pl.refine(r, {r.questions[0].qid: 0})
     assert "5 секунд" in rf.after and rf.acceptance.source == "llm"
