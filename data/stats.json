@@ -1,0 +1,40 @@
+{
+ "total": 85,
+ "clean": 15,
+ "split": {
+  "dev": 59,
+  "holdout": 26
+ },
+ "domains": {
+  "cards": 13,
+  "mobile": 9,
+  "api": 8,
+  "transfers": 8,
+  "credits": 8,
+  "kyc_aml": 8,
+  "limits": 7,
+  "sla": 6,
+  "pdn": 6,
+  "notifications": 4,
+  "process": 3,
+  "audit": 3,
+  "deposits": 2
+ },
+ "defects_by_type": {
+  "contradiction": 19,
+  "ambiguity": 19,
+  "incompleteness": 19,
+  "missing_edge_cases": 17,
+  "missing_nfr": 9,
+  "untestable": 8,
+  "inconsistent_terms": 6,
+  "unrealistic": 6
+ },
+ "defects_by_severity": {
+  "major": 53,
+  "critical": 34,
+  "minor": 16
+ },
+ "pairs": 7,
+ "selfcheck_defects_covered": 20
+}
