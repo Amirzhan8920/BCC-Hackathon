@@ -321,7 +321,11 @@ def run(
         llm_calls=llm.calls,
         warnings=warnings,
     )
-    return Report(run_info, reqs, list(checks.values()), set_check, verdict, rejected)
+    rep = Report(run_info, reqs, list(checks.values()), set_check, verdict, rejected)
+    from .enrich import enrich_questions
+
+    enrich_questions(rep)
+    return rep
 
 
 def _consolidate(llm: BaseLLM, findings: list[Finding], log: Log) -> int:

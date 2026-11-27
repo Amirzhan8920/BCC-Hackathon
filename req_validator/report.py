@@ -50,6 +50,32 @@ def _finding_md(f: Finding) -> list[str]:
     return out
 
 
+def _quality_rows(rep: Report) -> list[str]:
+    """Таксономия дефектов, средний балл качества 0–100 (ISO 29148) и экономия часов аналитика."""
+    from .agents.scoring import score
+    from .enrich import defect_type, type_label
+    from .export import savings
+    from .schemas import Defect
+
+    sev = {"критичный": "critical", "значительный": "major", "незначительный": "minor"}
+    types = Counter(defect_type(f) for f in rep.all_findings())
+    scores = []
+    for c, req in zip(rep.checks, rep.requirements):
+        if req.kind == "meta":
+            continue
+        ds = [Defect(type=defect_type(f), span=f.quote[:400] or "—", severity=sev.get(f.severity, "major"), source="rule")
+              for f in c.findings if not f.duplicate_of and len(f.quote) >= 2]
+        scores.append(score(req.text, ds).score)
+    sv = savings(len(rep.requirements), 0, rep.run.duration_s)
+    rows = [f"| По типам дефектов | {_c('; '.join(f'{type_label([t])}: {n}' for t, n in types.most_common()))} |"]
+    if scores:
+        rows.append(f"| Средний балл качества требований (0–100, ISO 29148) | {round(sum(scores) / len(scores))}; "
+                    f"≥ 85 (хорошие): {sum(x >= 85 for x in scores)} из {len(scores)} |")
+    rows.append(f"| Экономия времени аналитика (оценка) | ≈ {sv['saved_hours']} ч: вручную {sv['manual_hours']} ч, с агентом "
+                f"{sv['with_agent_hours']} ч (допущения — config/default.toml) |")
+    return rows
+
+
 def render_markdown(rep: Report) -> str:
     r = rep.run
     allf = rep.all_findings()
@@ -66,6 +92,7 @@ def render_markdown(rep: Report) -> str:
         f"| Дата прогона | {_c(r.date)} |",
         f"| Модель | {_c(r.model)} (провайдер: {_c(r.provider)}) |",
         f"| Версия агента | {_c(r.agent_version)} |",
+        *([f"| Отчёт перерендерен | {_c(r.rendered_by)} из report.json этого прогона (находки не менялись) |"] if r.rendered_by else []),
         f"| Нарезка требований | {_c(r.segmenter)} |",
         f"| Обращений к модели | {r.llm_calls} |",
         f"| Длительность | {r.duration_s} с |",
@@ -130,6 +157,7 @@ def render_markdown(rep: Report) -> str:
         f"| 🟡 незначительных | {sev.get('незначительный', 0)} |",
         f"| Замечаний к набору в целом | {len([f for f in rep.set_check.findings if not f.duplicate_of])} |",
         f"| Повторы одного дефекта в других местах (склеены) | {len(rep.all_findings(True)) - len(allf)} |",
+        *_quality_rows(rep),
         f"| Отброшено (цитата не найдена в документе) | {len(rep.rejected)} |",
         "",
     ]
@@ -165,13 +193,29 @@ def render_markdown(rep: Report) -> str:
         "",
     ]
     if v.questions:
-        L += ["| № | Вопрос | Кому | Варианты ответа | Закрывает |", "|---|---|---|---|---|"]
+        from .enrich import type_label
+
+        prio_icon = {"блокер": "🔴", "важно": "🟠", "желательно": "🟡"}
+        n_block = sum(q.priority_label == "блокер" for q in v.questions)
+        L += [f"Всего вопросов: {len(v.questions)}, из них блокеров: {n_block}. У каждого вопроса — цитата и тип дефекта, "
+              "почему он важен, адресат, приоритет и варианты ответа (**жирным** — предлагаемый по умолчанию). "
+              "Вопросы сгруппированы по темам, внутри темы — по убыванию риска.", ""]
+        topics: dict[str, list] = {}
         for q in v.questions:
-            L.append(
-                f"| {q.qid} {SEV_ICON.get(q.priority, '')} | {_c(q.text)} | {_c(q.to)} | "
-                f"{_c(' / '.join(q.options)) if q.options else '—'} | {_c(', '.join(q.fids)) if q.fids else '—'} |"
-            )
-        L.append("")
+            topics.setdefault(q.topic or "прочее", []).append(q)
+        for topic, qs in topics.items():
+            L += [f"### {topic.capitalize()}", "",
+                  "| № | Приоритет | Вопрос | Почему важно | Кому | Тип дефекта · цитата | Варианты ответа | Закрывает |",
+                  "|---|---|---|---|---|---|---|---|"]
+            for q in qs:
+                opts = " / ".join(f"**{o}**" if o == q.default else o for o in q.options) if q.options else "—"
+                pl = q.priority_label or q.priority
+                L.append(
+                    f"| {q.qid} | {prio_icon.get(pl, '')} {pl} | {_c(q.text)} | {_c(_q(q.why, 200))} | {_c(q.to)} | "
+                    f"{_c(type_label(q.defect_types))} · «{_c(_q(q.quote, 90))}» | {_c(opts)} | "
+                    f"{_c(', '.join(q.fids)) if q.fids else '—'} |"
+                )
+            L.append("")
     else:
         L += ["Вопросов нет.", ""]
     L += ["## 7. Итог", ""]

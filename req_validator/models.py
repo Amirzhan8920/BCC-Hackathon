@@ -87,6 +87,13 @@ class Question:
     options: list[str] = field(default_factory=list)  # варианты ответа, если уместно
     fids: list[str] = field(default_factory=list)  # к каким замечаниям относится
     priority: str = "значительный"
+    # обогащение (enrich.py): тема, риск, приоритет-ярлык, цитата, тип дефекта, дефолт
+    topic: str = ""
+    why: str = ""
+    priority_label: str = ""  # блокер | важно | желательно
+    quote: str = ""
+    defect_types: list[str] = field(default_factory=list)
+    default: str = ""
 
 
 @dataclass
@@ -109,6 +116,7 @@ class RunInfo:
     duration_s: float = 0.0
     llm_calls: int = 0
     warnings: list[str] = field(default_factory=list)  # что не удалось проверить моделью
+    rendered_by: str = ""  # версия агента, перерендерившая отчёт из report.json (если отличается)
 
 
 @dataclass
