@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+.env
+.idea/
+.vscode/
+.DS_Store
+# отчёты локальных прогонов; сдаваемый отчёт кладите в submission/
+reports/*
+!reports/.gitkeep

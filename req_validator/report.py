@@ -1,0 +1,223 @@
+"""Запись отчёта: Markdown (основной) и JSON (машиночитаемый, рядом)."""
+from __future__ import annotations
+
+import json
+from collections import Counter
+from pathlib import Path
+
+from . import criteria
+from .models import Finding, Report
+
+ICON = {"соответствует": "✅", "нарушение": "❌", "неприменимо": "—"}
+SEV_ICON = {"критичный": "🔴", "значительный": "🟠", "незначительный": "🟡"}
+CRIT_GROUPS = [
+    ("Непроверяемые формулировки", {"Проверяемость", "Возможность валидации"}),
+    ("Противоречия", {"Непротиворечивость", "Корректность"}),
+    ("Неполные формулировки и пропуски", {"Полнота", "Полнота набора"}),
+]
+
+
+def _c(s: str) -> str:
+    """Ячейка Markdown-таблицы."""
+    return " ".join(str(s).split()).replace("|", "\\|") or "—"
+
+
+def _q(s: str, limit: int = 220) -> str:
+    s = " ".join(s.split())
+    return s if len(s) <= limit else s[: limit - 1] + "…"
+
+
+def _finding_md(f: Finding) -> list[str]:
+    if f.duplicate_of:
+        return [f"- **{f.fid}** — тот же дефект, что **{f.duplicate_of}**: «{_q(f.quote, 120)}» ({f.location})"]
+    src = "правило" if f.source == "rule" else "LLM"
+    out = [
+        f"- **{f.fid}** {SEV_ICON.get(f.severity, '')} *{f.severity}* · **{f.criterion}** "
+        f"({criteria.REF.get(f.criterion, '—')}) · источник: {src}",
+        f"  - Где: {f.location}",
+        f"  - Цитата: «{_q(f.quote)}»",
+    ]
+    if f.related_quote:
+        rel = f" ({f.related_location})" if f.related_location else ""
+        out.append(f"  - Связанное место{rel}: «{_q(f.related_quote)}»")
+    if f.also:
+        out.append(f"  - Проявляется также: {'; '.join(f.also)}")
+    out.append(f"  - Проблема: {f.problem}")
+    if f.recommendation:
+        out.append(f"  - Как исправить: {f.recommendation}")
+    if f.question:
+        out.append(f"  - Вопрос аналитику: {f.question}")
+    return out
+
+
+def render_markdown(rep: Report) -> str:
+    r = rep.run
+    allf = rep.all_findings()
+    sev = Counter(f.severity for f in allf)
+    L: list[str] = []
+    L += [f"# Отчёт о проверке требований", "", f"**Документ:** {r.document_title}", ""]
+
+    if r.warnings:
+        L += ["> ⚠️ **Неполный прогон.** " + " ".join(r.warnings) + " Повторите прогон, когда модель будет доступна.", ""]
+    L += ["## 1. Паспорт прогона", "", "| Поле | Значение |", "|---|---|"]
+    L += [
+        f"| Документ | {_c(r.document_title)} |",
+        f"| Файл на входе | `{_c(Path(r.document_path).name)}` |",
+        f"| Дата прогона | {_c(r.date)} |",
+        f"| Модель | {_c(r.model)} (провайдер: {_c(r.provider)}) |",
+        f"| Версия агента | {_c(r.agent_version)} |",
+        f"| Нарезка требований | {_c(r.segmenter)} |",
+        f"| Обращений к модели | {r.llm_calls} |",
+        f"| Длительность | {r.duration_s} с |",
+        "| Критерии | ISO/IEC/IEEE 29148:2018 п. 5.2.5, 5.2.6; IEEE Std 830-1998 п. 4.3 |",
+        "",
+    ]
+
+    L += [
+        "## 2. Как агент нарезал требования",
+        "",
+        "Если в документе у требования нет номера, агент присваивает свой и указывает место (раздел, абзац, строка таблицы).",
+        "",
+        "| ID в отчёте | ID в документе | Раздел | Краткая формулировка (цитата) |",
+        "|---|---|---|---|",
+    ]
+    for q in rep.requirements:
+        L.append(f"| {q.rid} | {_c(q.doc_id)} | {_c(q.section)} | {_c(q.short)} |")
+    L.append("")
+
+    L += ["## 3. Проверка каждого требования", ""]
+    L += ["Обозначения: ✅ соответствует, ❌ нарушение, — неприменимо.", ""]
+    for q, c in zip(rep.requirements, rep.checks):
+        n = len([f for f in c.findings if not f.duplicate_of])
+        badge = "замечаний нет" if n == 0 else f"замечаний: {n}"
+        L += [f"### {q.rid} · {q.doc_id} · {q.section}", "", f"> {_q(q.text, 600)}", "", f"*{badge}*", ""]
+        if c.verdicts:
+            row = " · ".join(f"{ICON.get(v.status, '?')} {v.criterion}" for v in c.verdicts)
+            L += [row, ""]
+            bad = [v for v in c.verdicts if v.status == "нарушение" and v.comment]
+            for v in bad:
+                L.append(f"- *{v.criterion}*: {v.comment}")
+            if bad:
+                L.append("")
+        for f in c.findings:
+            L += _finding_md(f)
+        if c.findings:
+            L.append("")
+
+    L += ["## 4. Проверка всего набора требований", ""]
+    if rep.set_check.verdicts:
+        L += ["| Критерий | Оценка | Комментарий |", "|---|---|---|"]
+        for v in rep.set_check.verdicts:
+            L.append(f"| {v.criterion} ({criteria.REF.get(v.criterion, '—')}) | {ICON.get(v.status, '?')} {v.status} | {_c(v.comment)} |")
+        L.append("")
+    if rep.set_check.findings:
+        for f in rep.set_check.findings:
+            L += _finding_md(f)
+        L.append("")
+    else:
+        L += ["Замечаний к набору нет.", ""]
+
+    L += ["## 5. Сводка", ""]
+    with_defects = sum(1 for c in rep.checks if any(not f.duplicate_of for f in c.findings))
+    L += [
+        "| Показатель | Значение |",
+        "|---|---|",
+        f"| Требований выделено | {len(rep.requirements)} |",
+        f"| Требований с замечаниями | {with_defects} |",
+        f"| Нарушений всего | {len(allf)} |",
+        f"| 🔴 критичных | {sev.get('критичный', 0)} |",
+        f"| 🟠 значительных | {sev.get('значительный', 0)} |",
+        f"| 🟡 незначительных | {sev.get('незначительный', 0)} |",
+        f"| Замечаний к набору в целом | {len([f for f in rep.set_check.findings if not f.duplicate_of])} |",
+        f"| Повторы одного дефекта в других местах (склеены) | {len(rep.all_findings(True)) - len(allf)} |",
+        f"| Отброшено (цитата не найдена в документе) | {len(rep.rejected)} |",
+        "",
+    ]
+    by_crit = Counter(f.criterion for f in allf)
+    if by_crit:
+        L += ["**По критериям:** " + ", ".join(f"{k} — {v}" for k, v in by_crit.most_common()), ""]
+    L += ["### Критичные дефекты", ""]
+    crit = [f for f in allf if f.severity == "критичный"]
+    if not crit:
+        L += ["Критичных дефектов не найдено.", ""]
+    used = set()
+    for title, names in CRIT_GROUPS:
+        grp = [f for f in crit if f.criterion in names]
+        if grp:
+            L += [f"**{title}**", ""]
+            for f in grp:
+                used.add(f.fid)
+                L.append(f"- {f.fid} — {f.location}: «{_q(f.quote, 120)}» — {f.problem}")
+            L.append("")
+    rest = [f for f in crit if f.fid not in used]
+    if rest:
+        L += ["**Прочие критичные**", ""]
+        for f in rest:
+            L.append(f"- {f.fid} — {f.location}: «{_q(f.quote, 120)}» — {f.problem}")
+        L.append("")
+
+    v = rep.verdict
+    L += [
+        "## 6. Уточняющие вопросы к аналитику и заказчику",
+        "",
+        "Ответы на эти вопросы снимают найденные дефекты. Вопросы упорядочены по важности: сначала то, "
+        "без чего нельзя начинать разработку.",
+        "",
+    ]
+    if v.questions:
+        L += ["| № | Вопрос | Кому | Варианты ответа | Закрывает |", "|---|---|---|---|---|"]
+        for q in v.questions:
+            L.append(
+                f"| {q.qid} {SEV_ICON.get(q.priority, '')} | {_c(q.text)} | {_c(q.to)} | "
+                f"{_c(' / '.join(q.options)) if q.options else '—'} | {_c(', '.join(q.fids)) if q.fids else '—'} |"
+            )
+        L.append("")
+    else:
+        L += ["Вопросов нет.", ""]
+    L += ["## 7. Итог", ""]
+    L += [f"**Можно ли начинать разработку и тестирование: {v.ready.upper()}.**", "", v.rationale, ""]
+    if v.fix_first:
+        L += ["**Что исправить в первую очередь:**", ""]
+        L += [f"{i}. {x}" for i, x in enumerate(v.fix_first, 1)]
+        L.append("")
+
+    if rep.rejected:
+        L += [
+            "## Приложение. Отброшенные замечания",
+            "",
+            "Модель предложила эти замечания, но их цитаты не найдены в документе, поэтому в выводы они не вошли.",
+            "",
+        ]
+        for f in rep.rejected:
+            L.append(f"- {f.criterion}: «{_q(f.quote, 120)}» — {_q(f.problem, 200)}")
+        L.append("")
+    L += ["---", "*Отчёт сформирован автоматически агентом проверки требований.*", ""]
+    return "\n".join(L)
+
+
+def write_report(rep: Report, path: str) -> list[str]:
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    written = []
+    if p.suffix.lower() == ".json":
+        p.write_text(json.dumps(rep.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+        return [str(p)]
+    md = render_markdown(rep)
+    if p.suffix.lower() in (".html", ".htm"):
+        import markdown as mdlib
+
+        body = mdlib.markdown(md, extensions=["tables"])
+        p.write_text(
+            "<!doctype html><meta charset='utf-8'><title>Отчёт о проверке требований</title>"
+            "<style>body{font-family:sans-serif;max-width:1100px;margin:2em auto;padding:0 1em;line-height:1.5}"
+            "table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:4px 8px;vertical-align:top}"
+            "blockquote{color:#444;border-left:3px solid #ccc;margin-left:0;padding-left:1em}</style>" + body,
+            encoding="utf-8",
+        )
+    else:
+        p.write_text(md, encoding="utf-8")
+    written.append(str(p))
+    j = p.with_suffix(".json")
+    j.write_text(json.dumps(rep.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    written.append(str(j))
+    return written
