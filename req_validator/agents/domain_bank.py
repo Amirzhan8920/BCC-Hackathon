@@ -23,13 +23,13 @@ STORE_RE = re.compile(r"(хранятся в базе данных|хранят�
 RETENTION_RE = re.compile(r"(\d+\s*(?:лет|года|год|месяц\w*|дн\w*)|бессрочно)", re.I)
 FULL_PAN_RE = re.compile(r"(отображается [\w -]*полностью|полный номер карты|номер карты полностью)", re.I)
 ROLLBACK_RE = re.compile(r"(схем\w+ отката[\w ]*|откат\w* решени\w+)", re.I)
-UNAVAIL_RE = re.compile(r"(При недоступности [\w ]+)", re.I)
+UNAVAIL_RE = re.compile(r"((?:при|в случае) (?:недоступност|отказ|сбо)\w* [\w ]+)", re.I)
 RTO_RE = re.compile(r"(\d+\s*(?:минут|секунд|час))", re.I)
-AUTH_RE = re.compile(r"(Вход в приложение)", re.I)
+AUTH_RE = re.compile(r"((?:вход|авторизаци\w*) в (?:приложени|систем|мобильн|интернет-банк)\w*)", re.I)
 SESSION_RE = re.compile(r"(сесси\w+|бездейств\w+|попыт\w+|заверш\w+)", re.I)
-PHONE_TRANSFER_RE = re.compile(r"(Перевод по номеру телефона)", re.I)
+PHONE_TRANSFER_RE = re.compile(r"(\bПеревод\w* (?:по номеру|на карту|по реквизит)\w*(?: \w+)?)")
 LIMIT_RE = re.compile(r"(лимит|не более \d|до \d[\d ]* ₸|антифрод)", re.I)
-STATEMENT_RE = re.compile(r"(скачать выписку[\w ]*)", re.I)
+STATEMENT_RE = re.compile(r"((?:скачать|получить|сформировать|выгрузить) выписк\w*[\w ]*)", re.I)
 
 
 def detect_bank(p: Parsed) -> list[Defect]:

@@ -197,7 +197,7 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                 quote=q1,
                 problem="Суммы хранятся в разных единицах (тиыны и тенге) без правила пересчёта и округления.",
                 recommendation="Зафиксировать единую единицу хранения или явное правило конвертации.",
-                question="В каких единицах сравниваются расходы с порогом и как округляются тиыны: вниз, вверх или математически?",
+                question="В каких единицах хранятся и сравниваются суммы и как округляются тиыны: вниз, вверх или математически?",
                 scope="set",
                 source="rule",
             )
@@ -205,7 +205,8 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
     # 6. REST: изменение состояния через GET
     mget = re.search(r"REST type\W+GET", text, re.I)
     if mget:
-        verbs = re.search(r"/[\w/]*(save|create|update|delete|set|add|remove)\w*", text, re.I)
+        verbs = (re.search(r"/[\w/]*(save|create|update|delete|set|add|remove|cancel|reset)\w*", text, re.I)
+                 or re.search(r"(сохранени|изменени|создани|удалени|отмен|сброс)\w*", text, re.I))
         if verbs:
             out.append(
                 Finding(
@@ -216,7 +217,7 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                     problem="Метод изменяет данные, но объявлен как GET: GET должен быть безопасным и "
                     "идемпотентным, параметры попадают в URL и логи.",
                     recommendation="Использовать POST/PUT с телом запроса.",
-                    question="Можно ли перевести сохранение порога на POST или PUT? GET для изменения данных противоречит HTTP.",
+                    question="Какой метод использовать для изменяющей операции (сохранение, отмена, сброс, удаление): POST, PUT или DELETE? GET должен только читать.",
                     scope="set",
                     source="rule",
                 )
@@ -266,7 +267,7 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                     quote=sent,
                     problem=f"В разделе кода {code} описан возврат кода {other.group(1)}.",
                     recommendation="Выбрать один код и описать его в своём разделе.",
-                    question=f"Какой код возвращается для чужой карты: {code} или {other.group(1)}?",
+                    question=f"Какой код верный для этого случая: {code} или {other.group(1)}, и в каком разделе его описать?",
                     scope="set",
                     source="rule",
                 )
