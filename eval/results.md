@@ -4,6 +4,8 @@
 
 Регрессия документного прогона: **20/20 заложенных дефектов (ключевых 11/11) — `submission/report.json`**.
 
+> Пропущены режимы: llm, hybrid — нет ключа LLM (`DEEPSEEK_API_KEY` / `GEMINI_API_KEY` в `.env`). Запуск: `python eval/run_eval.py --judge`.
+
 ## Сводка по режимам
 
 | Режим | Сплит | micro P | micro R | micro F1 | macro F1 | span-hit | FPR чистых | вопросов/треб. | покрытие вопросов (лекс.) | покрытие (judge) | рубрика 1–5 | время/треб. | $/треб. |

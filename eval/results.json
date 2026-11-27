@@ -5,7 +5,10 @@
   "n_dev": 59,
   "n_holdout": 26,
   "providers": "rules-only",
-  "skipped": []
+  "skipped": [
+   "llm",
+   "hybrid"
+  ]
  },
  "results": [
   {
