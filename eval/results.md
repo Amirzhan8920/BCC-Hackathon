@@ -1,6 +1,6 @@
 # Результаты eval
 
-Дата: 2026-11-27 14:46. Датасет: `data/dataset.jsonl` (85 требований; dev 59, dev_b 26, independent 0). Провайдеры: rules-only.
+Дата: 2026-11-27 15:05. Датасет: `data/dataset.jsonl` (85 требований; dev 59, dev_b 26, independent 0). Провайдеры: rules-only.
 
 Регрессия документного прогона: **20/20 заложенных дефектов (ключевых 11/11) — `submission/report.json`**.
 
