@@ -3,6 +3,7 @@
 > **Для жюри**
 > - **Запуск:** `pip install -r requirements.txt && cp .env.example .env` (впишите `DEEPSEEK_API_KEY`), затем `python validate.py docs/requirements.md submission/report.md`.
 > - **Отчёт:** [`submission/report.md`](submission/report.md), рядом машиночитаемый `submission/report.json`. Самопроверка: `python selfcheck/selfcheck.py submission/report.json`.
+> - **Презентация:** [`docs/presentation.pdf`](docs/presentation.pdf). **Сайт проекта:** https://musical-travesseiro-30a221.netlify.app
 > - **Модель и версия:** DeepSeek `deepseek-chat` (запасной — Gemini). Версия агента и коммит — в паспорте отчёта (строка «Версия агента»), Python 3.11+.
 
 ИИ-агент для ревью требований **до разработки**. Работает в двух режимах:
