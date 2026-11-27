@@ -1,11 +1,14 @@
 {
  "meta": {
-  "date": "2026-11-27 14:16",
+  "date": "2026-11-27 14:21",
   "n_total": 85,
   "n_dev": 59,
   "n_holdout": 26,
   "providers": "rules-only",
-  "skipped": []
+  "skipped": [
+   "llm",
+   "hybrid"
+  ]
  },
  "results": [
   {
@@ -102,7 +105,7 @@
     "anchored": 1,
     "fields_complete": 1,
     "duplicates_per_req": 0,
-    "coverage_lexical": 0.745,
+    "coverage_lexical": 0.727,
     "coverage_judge": null,
     "rubric": {
      "specificity": null,
@@ -114,7 +117,7 @@
    },
    "score": {
     "defective": 71.592,
-    "after_refine_defaults": 79.224,
+    "after_refine_defaults": 79.633,
     "gold_fixed": 89.388,
     "clean": 99
    },

@@ -261,8 +261,52 @@ class NoLLM(BaseLLM):
         raise LLMError("модель отключена (LLM_PROVIDER=none)")
 
 
+class ChainLLM(BaseLLM):
+    """Fallback-цепочка: DeepSeek → Gemini. Если упали все — LLMError, конвейер помечает прогон неполным
+    и опирается на правила."""
+    provider = "chain"
+
+    def __init__(self, members: list[BaseLLM]) -> None:
+        super().__init__()
+        if not members:
+            raise LLMError("chain: не задан ни один ключ (DEEPSEEK_API_KEY / GEMINI_API_KEY)")
+        self.members = members
+        self.model = members[0].model
+
+    def json(self, system: str, user: str):
+        errs = []
+        for m in self.members:
+            try:
+                data = m.json(system, user)
+                with self._lock:
+                    self.calls += 1
+                    self.usage[f"{m.provider}:{m.model}"] += 1
+                return data
+            except LLMError as e:
+                errs.append(str(e)[:200])
+                print(f"      ! {m.provider} недоступен, пробую следующий провайдер", flush=True)
+        raise LLMError("chain: все провайдеры недоступны: " + " | ".join(errs))
+
+
+def _chain_members() -> list[BaseLLM]:
+    out: list[BaseLLM] = []
+    key = os.getenv("DEEPSEEK_API_KEY", "")
+    if key and not key.startswith("your_"):
+        ds = OpenAICompatLLM(key=key, base=os.getenv("DEEPSEEK_BASE_URL", "https://api.deepseek.com"),
+                             model=os.getenv("DEEPSEEK_MODEL", "deepseek-chat"))
+        ds.provider = "deepseek"
+        out.append(ds)
+    try:
+        out.append(GeminiLLM())
+    except (LLMError, ImportError):
+        pass
+    return out
+
+
 def make_llm(provider: str | None = None) -> BaseLLM:
     p = (provider or os.getenv("LLM_PROVIDER") or "gemini").lower()
+    if p == "chain":
+        return ChainLLM(_chain_members())
     if p == "gemini":
         return GeminiLLM()
     if p in ("openai", "ollama", "openrouter", "groq", "vllm"):

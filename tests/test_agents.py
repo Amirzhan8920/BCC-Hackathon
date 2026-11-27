@@ -191,3 +191,15 @@ def test_hybrid_pipeline_with_fake_llm():
     assert r.questions[0].source == "llm" and r.questions[0].priority == "блокер"
     rf = pl.refine(r, {r.questions[0].qid: 0})
     assert "5 секунд" in rf.after and rf.acceptance.source == "llm"
+
+
+def test_document_chain_falls_back():
+    from req_validator.llm import ChainLLM
+
+    a = ScriptedLLM([LLMError("down")])
+    a.max_retries = 1
+    b = ScriptedLLM(['{"ok": 1}'])
+    ch = ChainLLM([a, b])
+    assert ch.json("s", "u") == {"ok": 1} and ch.calls == 1
+    with pytest.raises(LLMError):
+        ChainLLM([])
