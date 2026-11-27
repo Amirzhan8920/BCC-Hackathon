@@ -49,6 +49,10 @@ def rule_rewrite(text: str, questions: list[Question], answers: dict[str, str | 
             continue
         target = q.replace_target or q.span
         if q.apply == "replace" and target in new and not clause.endswith("."):
+            pos = new.find(target)
+            at_start = pos == 0 or new[:pos].rstrip().endswith((".", "!", "?"))
+            if at_start and clause:
+                clause = clause[0].upper() + clause[1:]
             new = new.replace(target, clause, 1)
             how = "замена цитаты"
         else:

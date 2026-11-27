@@ -10,7 +10,7 @@ import re
 from ..schemas import AcceptanceCriteria, GherkinScenario, TestCase
 from .parser import NUM, parse, to_float
 
-COND_RE = re.compile(r"^(?:если|при|когда|в случае(?: если)?|после)\s+(.+?)[,;]\s*(.+)$", re.I)
+COND_RE = re.compile(r"^(?:если|при|когда|в случае(?: если)?|после)\s+(.+?)(?:,|;|\s—)\s*(.+)$", re.I)
 LIMIT_RE = re.compile(rf"(не более|не позднее|не дольше|до|не менее|не ниже|не выше)\s+({NUM})\s*([^\s,.;]+)?", re.I)
 
 
@@ -28,7 +28,8 @@ def rule_acceptance(text: str) -> AcceptanceCriteria:
     scenarios: list[GherkinScenario] = []
     tcs: list[TestCase] = []
     main_then = []
-    for s in p.sentences:
+    parts = [x for s in p.sentences for x in re.split(r";\s*(?=(?:если|при|когда|в случае)\b)", s, flags=re.I)]
+    for s in parts:
         s = s.strip().rstrip(".")
         m = COND_RE.match(s)
         if m:

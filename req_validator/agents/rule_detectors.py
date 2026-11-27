@@ -211,7 +211,7 @@ def detect_inconsistent_terms(p: Parsed) -> list[Defect]:
                 continue
             last = max(hits, key=lambda m: m.start())
             # span — фраза вокруг второго термина
-            seg = re.search(rf"([^,.;]{{0,30}}{re.escape(last.group(1))}[^,.;]{{0,25}})", p.text)
+            seg = re.search(rf"((?:[\w-]+\s+){{0,2}}{re.escape(last.group(1))}(?:\s+[\w-]+){{0,2}})", p.text)
             span = (seg.group(1) if seg else last.group(1)).strip(" —:;")
             sev = "critical" if name == "единицы суммы" else ("major" if name == "тип поля" else "minor")
             out.append(_d("inconsistent_terms", span, sev,
