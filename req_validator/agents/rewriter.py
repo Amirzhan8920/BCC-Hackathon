@@ -47,8 +47,9 @@ def rule_rewrite(text: str, questions: list[Question], answers: dict[str, str | 
         if not clause:
             applied.append({"qid": q.qid, "question": q.text, "answer": label, "how": "без изменения текста"})
             continue
-        if q.apply == "replace" and q.span in new and not clause.endswith("."):
-            new = new.replace(q.span, clause, 1)
+        target = q.replace_target or q.span
+        if q.apply == "replace" and target in new and not clause.endswith("."):
+            new = new.replace(target, clause, 1)
             how = "замена цитаты"
         else:
             appends.append(_sentence(clause))

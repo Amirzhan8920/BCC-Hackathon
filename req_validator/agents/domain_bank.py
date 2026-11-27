@@ -56,6 +56,12 @@ def detect_bank(p: Parsed) -> list[Defect]:
                 and not RETENTION_RE.search(t):
             add("missing_nfr", m.group(1), "major", f"Биометрия и документ — ПДн: не заданы хранение, срок и доступ ({LAW_PDN}).",
                 "bank.biometry")
+    m = re.search(r"(Подозрительн\w+ операци\w+|подозрительн\w+ операци\w+)", t)
+    if m and not re.search(r"(признак|сценари|правил\w+ мониторинга|справочник)", t, re.I):
+        add("incompleteness", m.group(1), "critical", f"Не заданы признаки подозрительной операции и порядок передачи сведений ({LAW_AML}).", "bank.aml")
+    m = re.search(r"((?:действия|операции|события|обращения)?\s*\w*\s*логиру\w+|записыва\w+ в журнал)", t, re.I)
+    if m and not re.search(r"(пол[яе]|ID |хран\w+ \d|\d+ лет)", t):
+        add("incompleteness", m.group(1), "major", "Не заданы поля журнала аудита, срок хранения и доступ.", "bank.audit")
     m = ROLLBACK_RE.search(t)
     if m:
         add("missing_nfr", m.group(1), "major", "Нет схемы отката или скрытия функционала (feature flag).", "bank.rollback")

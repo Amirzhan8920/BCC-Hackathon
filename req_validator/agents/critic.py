@@ -104,7 +104,9 @@ def review_questions(questions: list[Question], text: str, cfg: dict) -> tuple[l
         _fix_options(q)
         # дубль: тот же span (с пересечением) или похожий текст вопроса
         twin = next((k for k in kept if norm(k.span) == norm(q.span)
-                     or (len(norm(q.span)) > 8 and (norm(q.span) in norm(k.span) or norm(k.span) in norm(q.span)))
+                     or (k.defect_type == q.defect_type and len(norm(q.span)) > 8
+                         and (norm(q.span) in norm(k.span) or norm(k.span) in norm(q.span)))
+                     or (_overlap(k.span, q.span) and k.topic == q.topic)
                      or _similar(k.text, q.text) >= dup_thr), None)
         if twin:
             better, worse = (q, twin) if _rank(q) < _rank(twin) else (twin, q)
@@ -126,6 +128,11 @@ def review_questions(questions: list[Question], text: str, cfg: dict) -> tuple[l
     for i, q in enumerate(kept, 1):
         q.qid = f"Q{i}"
     return kept, dropped
+
+
+def _overlap(a: str, b: str) -> bool:
+    x, y = norm(a), norm(b)
+    return len(x) > 3 and len(y) > 3 and (x in y or y in x)
 
 
 def _rank(q: Question) -> tuple:

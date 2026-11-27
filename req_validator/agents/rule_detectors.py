@@ -101,6 +101,13 @@ def _d(type_, span, sev, expl, rule_id, **kw) -> Defect:
     return Defect(type=type_, span=span, severity=sev, explanation=expl, source="rule", rule_id=rule_id, **kw)
 
 
+def _phrase(text: str, m: re.Match, words: int = 2) -> str:
+    """Размытое слово + до N следующих слов (до знака препинания): «хорошей платёжной дисциплине»."""
+    tail = re.match(r"((?:\s+(?:и\s+)?[\w-]+){0,%d})" % words, text[m.end(1):])
+    ph = (m.group(1) + (tail.group(1) if tail else "")).strip()
+    return re.sub(r"\s+(и|или|а|в|на|по|с|при|для)$", "", ph)
+
+
 def detect_ambiguity(p: Parsed) -> list[Defect]:
     out = []
     for m in VAGUE_RE.finditer(p.text):
@@ -109,8 +116,11 @@ def detect_ambiguity(p: Parsed) -> list[Defect]:
         if cls == "tz" and re.search(r"(по времени|UTC|Алмат|Астан|GMT)", p.text, re.I):
             continue
         sev = "critical" if cls in ("criterion", "period") else ("minor" if cls in ("list", "tz") else "major")
-        out.append(_d("ambiguity", w, sev, f"«{w}» допускает разные толкования: нет числа, перечня или критерия.",
-                      f"amb.{cls}"))
+        span = _phrase(p.text, m) if cls in ("criterion", "ux", "time", "volume", "quality") else w
+        if any(span in d.span for d in out):
+            continue
+        out.append(_d("ambiguity", span, sev, f"«{w}» допускает разные толкования: нет числа, перечня или критерия.",
+                      f"amb.{cls}", anchor=w))
     # время суток без часового пояса
     for m in re.finditer(r"\b(в \d{1,2}:\d{2})\b", p.text):
         if not re.search(r"(по времени|UTC|Алмат|Астан|GMT)", p.text, re.I):
@@ -124,7 +134,10 @@ def detect_untestable(p: Parsed) -> list[Defect]:
         w = m.group(1)
         cls = next(v for k, v in VAGUE.items() if re.fullmatch(k, w, re.I))
         if cls in UNTESTABLE_VAGUE or (cls == "time" and w.lower().startswith(("быстр", "оператив"))):
-            out.append(_d("untestable", w, "major", f"«{w}» нельзя объективно проверить тестом.", f"unt.{cls}"))
+            span = _phrase(p.text, m)
+            if any(span in d.span for d in out):
+                continue
+            out.append(_d("untestable", span, "major", f"«{w}» нельзя объективно проверить тестом.", f"unt.{cls}", anchor=w))
     for m in UNTESTABLE_EXTRA_RE.finditer(p.text):
         out.append(_d("untestable", m.group(1), "major", "Условие проверки не определено измеримо.", "unt.env"))
     if not p.has_percentile and PERF_VERB_RE.search(p.text):
@@ -142,13 +155,23 @@ def detect_untestable(p: Parsed) -> list[Defect]:
 
 def detect_incompleteness(p: Parsed) -> list[Defect]:
     out = []
+    empty_fields, first = [], None
     for m in PLACEHOLDER_RE.finditer(p.text):
         s = m.group(1).strip()
         if s.startswith(":"):
-            # «Prod: —» — берём ключ слева
+            # «Prod: —» — берём ключ слева; все пустые поля — одно замечание
             left = re.search(r"([\w-]+)\s*:\s*—", p.text[max(0, m.start() - 30): m.end()])
-            s = f"{left.group(1)}: —" if left else s
+            if left:
+                empty_fields.append(left.group(1))
+                first = first or f"{left.group(1)}: —"
+            continue
+        # заглушка с началом предложения: «Документ (версия/дата) в источнике не заполнен»
+        start = max(p.text.rfind(".", 0, m.start()), p.text.rfind(";", 0, m.start())) + 1
+        clause = p.text[start:m.end()].strip()
+        s = clause if 0 < len(clause) <= 90 else s
         out.append(_d("incompleteness", s, "critical", "Поле или раздел не заполнены (заглушка).", "inc.placeholder"))
+    if first:
+        out.append(_d("incompleteness", first, "critical", "Пустые поля: " + ", ".join(empty_fields) + ".", "inc.fields"))
     for m in REFERENCE_RE.finditer(p.text):
         out.append(_d("incompleteness", _span(p.text, m), "major",
                       "Ссылка на внешний документ без самих правил: требование нельзя реализовать по тексту.", "inc.reference"))
@@ -248,9 +271,11 @@ def detect_contradiction(p: Parsed, context: Iterable[tuple[str, str]] = ()) -> 
         am, ac = _amounts(t), _amounts(ctext)
         if overlap >= 2 and am and ac and not (set(am) & set(ac)) and re.search(r"(максимальн|до \d|не более|одной операци|одного)", t + ctext, re.I):
             mm = re.search(rf"([^.;]{{0,40}}{NUM}\s*₸[^.;]{{0,20}})", t)
+            mc = re.search(rf"([^.;]{{0,30}}{NUM}\s*₸)", ctext)
             if mm:
                 out.append(_d("contradiction", mm.group(1).strip(" ,"), "critical",
-                              f"Сумма расходится с требованием {cid}.", "con.ctx.amount", related_id=cid))
+                              f"Сумма расходится с требованием {cid}.", "con.ctx.amount", related_id=cid,
+                              related_span=mc.group(1).strip(" ,") if mc else None))
     return _uniq(out)
 
 
@@ -264,8 +289,13 @@ def _amounts(t: str) -> list[float]:
     return out
 
 
+TOPIC_SYN = {"логи": "журна", "лог": "журна", "иин": "персо", "телеф": "персо", "транз": "опера", "платё": "перев",
+             "плате": "перев", "вклад": "депоз", "юзер": "клиен", "польз": "клиен"}
+
+
 def _topic_words(t: str) -> set[str]:
-    return {w[:5] for w in re.findall(r"[а-яёa-z]{4,}", t.lower()) if w not in TOPIC_STOP}
+    ws = {w[:5] for w in re.findall(r"[а-яёa-z]{3,}", t.lower()) if w not in TOPIC_STOP and len(w) >= 4 or w in ("иин", "лог")}
+    return {TOPIC_SYN.get(w, TOPIC_SYN.get(w[:4], w)) for w in ws}
 
 
 def _uniq(ds: list[Defect]) -> list[Defect]:

@@ -19,7 +19,7 @@ def _fmt(x: float) -> str:
 
 
 def _feature(text: str) -> str:
-    first = re.split(r"[.;:]", text, 1)[0]
+    first = re.split(r"[.;:]", text, maxsplit=1)[0]
     return (first[:90] + "…") if len(first) > 90 else first
 
 

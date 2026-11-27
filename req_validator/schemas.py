@@ -68,6 +68,7 @@ class Defect(BaseModel):
     related_id: Optional[str] = None  # требование из контекста, с которым противоречие
     related_span: Optional[str] = None
     rule_id: Optional[str] = None
+    anchor: Optional[str] = None  # ядро цитаты (размытое слово) — что заменяет ответ
     verified: bool = False  # критик нашёл span в тексте
 
     @field_validator("type", mode="before")
@@ -110,6 +111,7 @@ class Question(BaseModel):
     source: Literal["rule", "llm", "domain"] = "rule"
     risk: float = 0.0  # для сортировки, считает критик
     covers: list[str] = Field(default_factory=list)  # типы дефектов, которые снимает ответ (после склейки)
+    replace_target: Optional[str] = None  # что именно заменяет clause при apply=replace (по умолчанию span)
     severity: Severity = "major"
 
     @field_validator("defect_type", mode="before")
