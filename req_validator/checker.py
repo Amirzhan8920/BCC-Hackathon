@@ -27,7 +27,7 @@ from .models import (
 )
 from .quotes import QuoteIndex, norm
 from .rules import run_rules
-from .segmenter import segment_llm, segment_rules
+from .segmenter import segment_llm, segment_rules, split_service
 from .version import agent_version
 
 Log = Callable[[str], None]
@@ -186,10 +186,11 @@ def run(
         mode = "rules"
     if not reqs:
         raise RuntimeError("Не удалось выделить ни одного требования")
-    log(f"[2/6] Выделено требований: {len(reqs)} (нарезчик: {mode})")
+    reqs, service = split_service(reqs)
+    log(f"[2/6] Выделено требований: {len(reqs)} (+ служебных полей шаблона: {len(service)}; нарезчик: {mode})")
 
-    loc = Locator(doc, reqs)
-    by_rid = {r.rid: r for r in reqs}
+    loc = Locator(doc, reqs + service)
+    by_rid = {r.rid: r for r in reqs + service}
 
     # ---- правила
     rule_findings = run_rules(doc, reqs) + _agent_rule_findings(reqs)
@@ -268,7 +269,7 @@ def run(
         if f.scope == "set":
             set_check.findings.append(f)
             continue
-        owners = [by_rid[x] for x in f.rids if x in by_rid] or loc.owners(f.quote)
+        owners = [o for o in ([by_rid[x] for x in f.rids if x in by_rid] or loc.owners(f.quote)) if o.rid in checks]
         if owners:
             f.rids = [o.rid for o in owners[:1]]
             checks[owners[0].rid].findings.append(f)
@@ -339,7 +340,7 @@ def run(
         llm_calls=llm.calls,
         warnings=warnings,
     )
-    rep = Report(run_info, reqs, list(checks.values()), set_check, verdict, rejected)
+    rep = Report(run_info, reqs, list(checks.values()), set_check, verdict, rejected, service)
     from .enrich import enrich_questions
 
     enrich_questions(rep)

@@ -52,11 +52,24 @@ def _finding_md(f: Finding) -> list[str]:
     return out
 
 
+def _findings_block(fs: list[Finding]) -> list[str]:
+    """Замечания без строк-дублей: повторы одного дефекта сворачиваются в одну строку."""
+    out: list[str] = []
+    for f in fs:
+        if not f.duplicate_of:
+            out += _finding_md(f)
+    dups = [f for f in fs if f.duplicate_of]
+    if dups:
+        out.append("- Повторы уже описанных дефектов: " + ", ".join(f"{f.fid} → {f.duplicate_of}" for f in dups))
+    if out:
+        out.append("")
+    return out
+
+
 def _quality_rows(rep: Report) -> list[str]:
-    """Таксономия дефектов, средний балл качества 0–100 (ISO 29148) и экономия часов аналитика."""
+    """Таксономия дефектов и средний балл качества 0–100 (ISO 29148)."""
     from .agents.scoring import score
     from .enrich import defect_type, type_label
-    from .export import savings
     from .schemas import Defect
 
     sev = {"критичный": "critical", "значительный": "major", "незначительный": "minor"}
@@ -68,13 +81,10 @@ def _quality_rows(rep: Report) -> list[str]:
         ds = [Defect(type=defect_type(f), span=f.quote[:400] or "—", severity=sev.get(f.severity, "major"), source="rule")
               for f in c.findings if not f.duplicate_of and len(f.quote) >= 2]
         scores.append(score(req.text, ds).score)
-    sv = savings(len(rep.requirements), 0, rep.run.duration_s)
     rows = [f"| По типам дефектов | {_c('; '.join(f'{type_label([t])}: {n}' for t, n in types.most_common()))} |"]
     if scores:
         rows.append(f"| Средний балл качества требований (0–100, ISO 29148) | {round(sum(scores) / len(scores))}; "
                     f"≥ 85 (хорошие): {sum(x >= 85 for x in scores)} из {len(scores)} |")
-    rows.append(f"| Экономия времени аналитика (оценка) | ≈ {sv['saved_hours']} ч: вручную {sv['manual_hours']} ч, с агентом "
-                f"{sv['with_agent_hours']} ч (допущения — config/default.toml) |")
     return rows
 
 
@@ -113,6 +123,9 @@ def render_markdown(rep: Report) -> str:
     for q in rep.requirements:
         L.append(f"| {q.rid} | {_c(q.doc_id)} | {_c(q.section)} | {_c(q.short)} |")
     L.append("")
+    if rep.service:
+        L += [f"Служебные поля шаблона (паспорт задачи и API-метода) требованиями не считаются и по критериям не проверяются: "
+              + "; ".join(f"{s.rid} «{_c(_q(s.text.split('|', 1)[0].strip(), 40))}»" for s in rep.service) + ".", ""]
 
     L += ["## 3. Проверка каждого требования", ""]
     L += ["Обозначения: ✅ соответствует, ❌ нарушение, — неприменимо.", ""]
@@ -128,10 +141,7 @@ def render_markdown(rep: Report) -> str:
                 L.append(f"- *{v.criterion}*: {v.comment}")
             if bad:
                 L.append("")
-        for f in c.findings:
-            L += _finding_md(f)
-        if c.findings:
-            L.append("")
+        L += _findings_block(c.findings)
 
     L += ["## 4. Проверка всего набора требований", ""]
     if rep.set_check.verdicts:
@@ -140,9 +150,7 @@ def render_markdown(rep: Report) -> str:
             L.append(f"| {v.criterion} ({criteria.REF.get(v.criterion, '—')}) | {ICON.get(v.status, '?')} {v.status} | {_c(v.comment)} |")
         L.append("")
     if rep.set_check.findings:
-        for f in rep.set_check.findings:
-            L += _finding_md(f)
-        L.append("")
+        L += _findings_block(rep.set_check.findings)
     else:
         L += ["Замечаний к набору нет.", ""]
 
@@ -151,7 +159,7 @@ def render_markdown(rep: Report) -> str:
     L += [
         "| Показатель | Значение |",
         "|---|---|",
-        f"| Требований выделено | {len(rep.requirements)} |",
+        f"| Требований выделено | {len(rep.requirements)}" + (f" (+ служебных полей шаблона: {len(rep.service)})" if rep.service else "") + " |",
         f"| Требований с замечаниями | {with_defects} |",
         f"| Нарушений всего | {len(allf)} |",
         f"| 🔴 критичных | {sev.get('критичный', 0)} |",

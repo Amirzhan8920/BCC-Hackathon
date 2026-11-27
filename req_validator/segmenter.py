@@ -49,6 +49,29 @@ KIND_BY_SECTION = [
 ]
 
 
+# служебные поля шаблона ТЗ: паспорт задачи и паспорт API-метода — это не требования
+SERVICE_KEYS = ("controller", "url type", "gitlab project", "framework", "author", "developer")
+
+
+def is_service(r: Requirement) -> bool:
+    sec = r.section.split(" › ")[-1].lower()
+    if any(k in sec for k in META_SECTIONS[:1]):  # «общие сведения» — вся таблица
+        return True
+    first = r.text.split("|", 1)[0].strip().lower()
+    return "общие параметры" in sec and first in SERVICE_KEYS
+
+
+def split_service(reqs: list[Requirement]) -> tuple[list[Requirement], list[Requirement]]:
+    """Отделяет служебные поля и перенумеровывает: требования R-01…, служебные поля S-01…"""
+    main = [r for r in reqs if not is_service(r)]
+    service = [r for r in reqs if is_service(r)]
+    for i, r in enumerate(main, 1):
+        r.rid = f"R-{i:02d}"
+    for i, r in enumerate(service, 1):
+        r.rid = f"S-{i:02d}"
+    return main, service
+
+
 def _kind(section: str) -> str:
     s = section.split(" › ")[-1].lower()
     for key, kind in KIND_BY_SECTION:

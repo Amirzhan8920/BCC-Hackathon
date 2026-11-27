@@ -132,6 +132,7 @@ class Report:
     set_check: SetCheck
     verdict: Verdict
     rejected: list[Finding] = field(default_factory=list)  # замечания без подтверждённой цитаты
+    service: list[Requirement] = field(default_factory=list)  # служебные поля шаблона — не требования
 
     def all_findings(self, with_duplicates: bool = False) -> list[Finding]:
         out = [f for c in self.checks for f in c.findings]

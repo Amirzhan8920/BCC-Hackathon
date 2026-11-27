@@ -45,3 +45,16 @@ def test_consolidate_keeps_criterion_of_duplicate():
     b = Finding("Проверяемость", "значительный", "в течение минуты после", "нельзя проверить", fid="D-002", location="R-20")
     assert _consolidate(_DedupLLM(), [a, b], lambda m: None) == 1
     assert b.duplicate_of == "D-001" and a.all_criteria == ["Однозначность", "Проверяемость"]
+
+
+def test_service_fields_are_not_requirements():
+    from conftest import EXAMPLE_MD
+    from req_validator.loader import load_document
+    from req_validator.segmenter import segment_rules, split_service
+
+    reqs, service = split_service(segment_rules(load_document(EXAMPLE_MD)))
+    st = " ".join(s.text for s in service)
+    assert "Gitlab project" in st and "Наименование задачи" in st
+    rt = " ".join(r.text for r in reqs)
+    assert "REST type" in rt and "Swagger" in rt and "Ф-1" in " ".join(r.doc_id for r in reqs)
+    assert [r.rid for r in reqs][:2] == ["R-01", "R-02"] and service[0].rid == "S-01"

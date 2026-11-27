@@ -12,3 +12,4 @@ reports/*
 !reports/.gitkeep
 .cache/
 eval/runs/
+*.zip
