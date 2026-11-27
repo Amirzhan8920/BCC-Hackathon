@@ -1,14 +1,11 @@
 {
  "meta": {
-  "date": "2026-11-27 15:05",
+  "date": "2026-11-27 15:23",
   "n_total": 85,
   "n_dev": 59,
   "n_dev_b": 26,
-  "providers": "rules-only",
-  "skipped": [
-   "llm",
-   "hybrid"
-  ],
+  "providers": "deepseek:deepseek-chat",
+  "skipped": [],
   "not_measured_splits": [
    "independent"
   ],
@@ -110,14 +107,14 @@
     "fields_complete": 1,
     "duplicates_per_req": 0,
     "coverage_lexical": 0.709,
-    "coverage_judge": null,
+    "coverage_judge": 0.906,
     "rubric": {
-     "specificity": null,
-     "grounding": null,
-     "usefulness": null,
-     "non_duplication": null
+     "specificity": 4.377,
+     "grounding": 4.803,
+     "usefulness": 4.557,
+     "non_duplication": 4.754
     },
-    "rubric_mean": null
+    "rubric_mean": 4.623
    },
    "score": {
     "defective": 71.592,
@@ -130,6 +127,8 @@
    "tokens_per_req": 0,
    "llm_calls": 0,
    "cache_hits": 0,
+   "judge_cost_usd": 0.0,
+   "judge_calls": 47,
    "items": [
     {
      "id": "T-01",
@@ -842,6 +841,1810 @@
    ]
   },
   {
+   "mode": "llm",
+   "split": "dev",
+   "n": 59,
+   "degraded": 0,
+   "micro": {
+    "precision": 0.32,
+    "recall": 0.892,
+    "f1": 0.471
+   },
+   "macro_f1": 0.581,
+   "per_type": {
+    "ambiguity": {
+     "precision": 0.261,
+     "recall": 0.923,
+     "f1": 0.407,
+     "support": 13,
+     "tp": 12,
+     "fp": 34,
+     "fn": 1
+    },
+    "incompleteness": {
+     "precision": 0.3,
+     "recall": 0.923,
+     "f1": 0.453,
+     "support": 13,
+     "tp": 12,
+     "fp": 28,
+     "fn": 1
+    },
+    "contradiction": {
+     "precision": 1.0,
+     "recall": 0.615,
+     "f1": 0.762,
+     "support": 13,
+     "tp": 8,
+     "fp": 0,
+     "fn": 5
+    },
+    "untestable": {
+     "precision": 0.429,
+     "recall": 1.0,
+     "f1": 0.6,
+     "support": 6,
+     "tp": 6,
+     "fp": 8,
+     "fn": 0
+    },
+    "missing_nfr": {
+     "precision": 0.19,
+     "recall": 1.0,
+     "f1": 0.32,
+     "support": 8,
+     "tp": 8,
+     "fp": 34,
+     "fn": 0
+    },
+    "missing_edge_cases": {
+     "precision": 0.283,
+     "recall": 1.0,
+     "f1": 0.441,
+     "support": 13,
+     "tp": 13,
+     "fp": 33,
+     "fn": 0
+    },
+    "inconsistent_terms": {
+     "precision": 0.571,
+     "recall": 0.8,
+     "f1": 0.667,
+     "support": 5,
+     "tp": 4,
+     "fp": 3,
+     "fn": 1
+    },
+    "unrealistic": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "span_hit": 0.939,
+   "fpr_clean": 0.9,
+   "clean_n": 10,
+   "questions": {
+    "per_requirement": 3.017,
+    "max": 5,
+    "anchored": 1,
+    "fields_complete": 1,
+    "duplicates_per_req": 0.017,
+    "coverage_lexical": 0.636,
+    "coverage_judge": 0.778,
+    "rubric": {
+     "specificity": 4.35,
+     "grounding": 4.471,
+     "usefulness": 4.421,
+     "non_duplication": 4.857
+    },
+    "rubric_mean": 4.525
+   },
+   "score": {
+    "defective": 61.51,
+    "after_refine_defaults": 66.755,
+    "gold_fixed": 89,
+    "clean": 70.1
+   },
+   "time_per_req_s": 0.055,
+   "cost_per_req_usd": 0.0,
+   "tokens_per_req": 0,
+   "llm_calls": 223,
+   "cache_hits": 223,
+   "judge_cost_usd": 0.0,
+   "judge_calls": 48,
+   "items": [
+    {
+     "id": "T-01",
+     "gold": [
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 76,
+     "degraded": false
+    },
+    {
+     "id": "T-02",
+     "gold": [
+      "contradiction",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 72,
+     "degraded": false
+    },
+    {
+     "id": "T-20",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-03",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 64,
+     "degraded": false
+    },
+    {
+     "id": "T-04",
+     "gold": [
+      "contradiction",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction",
+      "inconsistent_terms",
+      "missing_edge_cases"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-05",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "untestable"
+     ],
+     "questions": 2,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "T-06",
+     "gold": [
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "inconsistent_terms",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-07",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-08",
+     "gold": [
+      "ambiguity",
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-09",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction",
+      "incompleteness",
+      "inconsistent_terms",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-10",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-11",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "inconsistent_terms",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 72,
+     "degraded": false
+    },
+    {
+     "id": "T-12",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction",
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-13",
+     "gold": [
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 72,
+     "degraded": false
+    },
+    {
+     "id": "T-14",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-15",
+     "gold": [
+      "incompleteness",
+      "untestable"
+     ],
+     "pred": [
+      "incompleteness",
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-16",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-17",
+     "gold": [
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-18",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-19",
+     "gold": [
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-01",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 4,
+     "score": 55,
+     "degraded": false
+    },
+    {
+     "id": "B-02",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-04",
+     "gold": [
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-06",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-07",
+     "gold": [
+      "ambiguity",
+      "unrealistic"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr",
+      "unrealistic"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-08",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-09",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [],
+     "questions": 0,
+     "score": 96,
+     "degraded": false
+    },
+    {
+     "id": "B-10",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 77,
+     "degraded": false
+    },
+    {
+     "id": "B-12",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 67,
+     "degraded": false
+    },
+    {
+     "id": "B-13",
+     "gold": [
+      "inconsistent_terms",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "inconsistent_terms",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-15",
+     "gold": [
+      "missing_edge_cases",
+      "unrealistic"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "missing_nfr",
+      "unrealistic",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-19",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-20",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 67,
+     "degraded": false
+    },
+    {
+     "id": "B-21",
+     "gold": [
+      "ambiguity",
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "inconsistent_terms",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 5,
+     "score": 57,
+     "degraded": false
+    },
+    {
+     "id": "B-23",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-24",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 5,
+     "score": 53,
+     "degraded": false
+    },
+    {
+     "id": "B-27",
+     "gold": [
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-30",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-31",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-32",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 71,
+     "degraded": false
+    },
+    {
+     "id": "B-34",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 53,
+     "degraded": false
+    },
+    {
+     "id": "B-35",
+     "gold": [
+      "incompleteness",
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "inconsistent_terms",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-37",
+     "gold": [
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-38",
+     "gold": [
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_nfr"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-40",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 67,
+     "degraded": false
+    },
+    {
+     "id": "B-41",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction",
+      "incompleteness",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-42",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 74,
+     "degraded": false
+    },
+    {
+     "id": "B-43",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-47",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 74,
+     "degraded": false
+    },
+    {
+     "id": "B-48",
+     "gold": [
+      "ambiguity",
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 43,
+     "degraded": false
+    },
+    {
+     "id": "B-49",
+     "gold": [
+      "unrealistic"
+     ],
+     "pred": [
+      "unrealistic",
+      "untestable"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-52",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 4,
+     "score": 53,
+     "degraded": false
+    },
+    {
+     "id": "B-53",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-55",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-56",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 74,
+     "degraded": false
+    },
+    {
+     "id": "B-59",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-60",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-62",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 64,
+     "degraded": false
+    },
+    {
+     "id": "B-65",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 71,
+     "degraded": false
+    }
+   ]
+  },
+  {
+   "mode": "hybrid",
+   "split": "dev",
+   "n": 59,
+   "degraded": 0,
+   "micro": {
+    "precision": 0.969,
+    "recall": 0.838,
+    "f1": 0.899
+   },
+   "macro_f1": 0.917,
+   "per_type": {
+    "ambiguity": {
+     "precision": 1.0,
+     "recall": 0.615,
+     "f1": 0.762,
+     "support": 13,
+     "tp": 8,
+     "fp": 0,
+     "fn": 5
+    },
+    "incompleteness": {
+     "precision": 0.9,
+     "recall": 0.692,
+     "f1": 0.783,
+     "support": 13,
+     "tp": 9,
+     "fp": 1,
+     "fn": 4
+    },
+    "contradiction": {
+     "precision": 1.0,
+     "recall": 0.846,
+     "f1": 0.917,
+     "support": 13,
+     "tp": 11,
+     "fp": 0,
+     "fn": 2
+    },
+    "untestable": {
+     "precision": 1.0,
+     "recall": 0.833,
+     "f1": 0.909,
+     "support": 6,
+     "tp": 5,
+     "fp": 0,
+     "fn": 1
+    },
+    "missing_nfr": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 8,
+     "tp": 8,
+     "fp": 0,
+     "fn": 0
+    },
+    "missing_edge_cases": {
+     "precision": 0.929,
+     "recall": 1.0,
+     "f1": 0.963,
+     "support": 13,
+     "tp": 13,
+     "fp": 1,
+     "fn": 0
+    },
+    "inconsistent_terms": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 5,
+     "tp": 5,
+     "fp": 0,
+     "fn": 0
+    },
+    "unrealistic": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "span_hit": 0.968,
+   "fpr_clean": 0.0,
+   "clean_n": 10,
+   "questions": {
+    "per_requirement": 1.339,
+    "max": 4,
+    "anchored": 1,
+    "fields_complete": 1,
+    "duplicates_per_req": 0,
+    "coverage_lexical": 0.745,
+    "coverage_judge": 0.827,
+    "rubric": {
+     "specificity": 4.544,
+     "grounding": 4.709,
+     "usefulness": 4.646,
+     "non_duplication": 4.987
+    },
+    "rubric_mean": 4.722
+   },
+   "score": {
+    "defective": 64.735,
+    "after_refine_defaults": 84.286,
+    "gold_fixed": 89,
+    "clean": 99
+   },
+   "time_per_req_s": 4.983,
+   "cost_per_req_usd": 0.0011,
+   "tokens_per_req": 3479,
+   "llm_calls": 201,
+   "cache_hits": 73,
+   "judge_cost_usd": 0.007,
+   "judge_calls": 46,
+   "items": [
+    {
+     "id": "T-01",
+     "gold": [
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "missing_edge_cases"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "T-02",
+     "gold": [
+      "contradiction",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "missing_edge_cases"
+     ],
+     "questions": 1,
+     "score": 77,
+     "degraded": false
+    },
+    {
+     "id": "T-20",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-03",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [],
+     "questions": 0,
+     "score": 95,
+     "degraded": false
+    },
+    {
+     "id": "T-04",
+     "gold": [
+      "contradiction",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "contradiction",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-05",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "T-06",
+     "gold": [
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "inconsistent_terms"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-07",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-08",
+     "gold": [
+      "ambiguity",
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-09",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-10",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-11",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "questions": 2,
+     "score": 75,
+     "degraded": false
+    },
+    {
+     "id": "T-12",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "T-13",
+     "gold": [
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "inconsistent_terms"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "T-14",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-15",
+     "gold": [
+      "incompleteness",
+      "untestable"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-16",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-17",
+     "gold": [
+      "missing_nfr"
+     ],
+     "pred": [
+      "incompleteness",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "T-18",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [],
+     "questions": 0,
+     "score": 95,
+     "degraded": false
+    },
+    {
+     "id": "T-19",
+     "gold": [
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 75,
+     "degraded": false
+    },
+    {
+     "id": "B-01",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-02",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 100,
+     "degraded": false
+    },
+    {
+     "id": "B-04",
+     "gold": [
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "missing_edge_cases"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-06",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-07",
+     "gold": [
+      "ambiguity",
+      "unrealistic"
+     ],
+     "pred": [
+      "ambiguity",
+      "unrealistic"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-08",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-09",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 0,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-10",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-12",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 100,
+     "degraded": false
+    },
+    {
+     "id": "B-13",
+     "gold": [
+      "inconsistent_terms",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "inconsistent_terms",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-15",
+     "gold": [
+      "missing_edge_cases",
+      "unrealistic"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "unrealistic"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-19",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-20",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-21",
+     "gold": [
+      "ambiguity",
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "inconsistent_terms"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-23",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-24",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 58,
+     "degraded": false
+    },
+    {
+     "id": "B-27",
+     "gold": [
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "missing_edge_cases"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-30",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-31",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-32",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-34",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-35",
+     "gold": [
+      "incompleteness",
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "inconsistent_terms"
+     ],
+     "questions": 2,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-37",
+     "gold": [
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_nfr"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-38",
+     "gold": [
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_nfr"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-40",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-41",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-42",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-43",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-47",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 100,
+     "degraded": false
+    },
+    {
+     "id": "B-48",
+     "gold": [
+      "ambiguity",
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-49",
+     "gold": [
+      "unrealistic"
+     ],
+     "pred": [
+      "unrealistic"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-52",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-53",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-55",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-56",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-59",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-60",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-62",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 96,
+     "degraded": false
+    },
+    {
+     "id": "B-65",
+     "gold": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 79,
+     "degraded": false
+    }
+   ]
+  },
+  {
    "mode": "rules",
    "split": "dev_b",
    "n": 26,
@@ -936,14 +2739,14 @@
     "fields_complete": 1,
     "duplicates_per_req": 0,
     "coverage_lexical": 0.5,
-    "coverage_judge": null,
+    "coverage_judge": 0.818,
     "rubric": {
-     "specificity": null,
-     "grounding": null,
-     "usefulness": null,
-     "non_duplication": null
+     "specificity": 4.32,
+     "grounding": 4.84,
+     "usefulness": 4.48,
+     "non_duplication": 4.88
     },
-    "rubric_mean": null
+    "rubric_mean": 4.63
    },
    "score": {
     "defective": 70.095,
@@ -956,6 +2759,8 @@
    "tokens_per_req": 0,
    "llm_calls": 0,
    "cache_hits": 0,
+   "judge_cost_usd": 0.0,
+   "judge_calls": 21,
    "items": [
     {
      "id": "B-03",
@@ -1263,6 +3068,923 @@
      ],
      "questions": 1,
      "score": 79,
+     "degraded": false
+    }
+   ]
+  },
+  {
+   "mode": "llm",
+   "split": "dev_b",
+   "n": 26,
+   "degraded": 0,
+   "micro": {
+    "precision": 0.291,
+    "recall": 0.862,
+    "f1": 0.435
+   },
+   "macro_f1": 0.551,
+   "per_type": {
+    "ambiguity": {
+     "precision": 0.316,
+     "recall": 1.0,
+     "f1": 0.48,
+     "support": 6,
+     "tp": 6,
+     "fp": 13,
+     "fn": 0
+    },
+    "incompleteness": {
+     "precision": 0.316,
+     "recall": 1.0,
+     "f1": 0.48,
+     "support": 6,
+     "tp": 6,
+     "fp": 13,
+     "fn": 0
+    },
+    "contradiction": {
+     "precision": 1.0,
+     "recall": 0.333,
+     "f1": 0.5,
+     "support": 6,
+     "tp": 2,
+     "fp": 0,
+     "fn": 4
+    },
+    "untestable": {
+     "precision": 0.333,
+     "recall": 1.0,
+     "f1": 0.5,
+     "support": 2,
+     "tp": 2,
+     "fp": 4,
+     "fn": 0
+    },
+    "missing_nfr": {
+     "precision": 0.067,
+     "recall": 1.0,
+     "f1": 0.125,
+     "support": 1,
+     "tp": 1,
+     "fp": 14,
+     "fn": 0
+    },
+    "missing_edge_cases": {
+     "precision": 0.19,
+     "recall": 1.0,
+     "f1": 0.32,
+     "support": 4,
+     "tp": 4,
+     "fp": 17,
+     "fn": 0
+    },
+    "inconsistent_terms": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0
+    },
+    "unrealistic": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "span_hit": 0.88,
+   "fpr_clean": 1.0,
+   "clean_n": 5,
+   "questions": {
+    "per_requirement": 2.615,
+    "max": 5,
+    "anchored": 1,
+    "fields_complete": 1,
+    "duplicates_per_req": 0,
+    "coverage_lexical": 0.818,
+    "coverage_judge": 0.857,
+    "rubric": {
+     "specificity": 4.574,
+     "grounding": 4.617,
+     "usefulness": 4.617,
+     "non_duplication": 4.83
+    },
+    "rubric_mean": 4.66
+   },
+   "score": {
+    "defective": 63.905,
+    "after_refine_defaults": 65.524,
+    "gold_fixed": 89.952,
+    "clean": 68.6
+   },
+   "time_per_req_s": 0.04,
+   "cost_per_req_usd": 0.0,
+   "tokens_per_req": 0,
+   "llm_calls": 98,
+   "cache_hits": 98,
+   "judge_cost_usd": 0.0,
+   "judge_calls": 20,
+   "items": [
+    {
+     "id": "B-03",
+     "gold": [
+      "missing_edge_cases",
+      "unrealistic"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "unrealistic"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-05",
+     "gold": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "untestable"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-11",
+     "gold": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 58,
+     "degraded": false
+    },
+    {
+     "id": "B-14",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-16",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-17",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-18",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-22",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases",
+      "missing_nfr",
+      "untestable"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-25",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-26",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-28",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "contradiction",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-29",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 70,
+     "degraded": false
+    },
+    {
+     "id": "B-33",
+     "gold": [
+      "unrealistic"
+     ],
+     "pred": [
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "unrealistic",
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-36",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-39",
+     "gold": [
+      "incompleteness",
+      "missing_nfr"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 4,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-44",
+     "gold": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 76,
+     "degraded": false
+    },
+    {
+     "id": "B-45",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [],
+     "questions": 0,
+     "score": 95,
+     "degraded": false
+    },
+    {
+     "id": "B-46",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-50",
+     "gold": [
+      "untestable"
+     ],
+     "pred": [
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-51",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 71,
+     "degraded": false
+    },
+    {
+     "id": "B-54",
+     "gold": [
+      "ambiguity"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-57",
+     "gold": [
+      "incompleteness",
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "incompleteness",
+      "inconsistent_terms",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-58",
+     "gold": [
+      "unrealistic"
+     ],
+     "pred": [
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr",
+      "unrealistic"
+     ],
+     "questions": 3,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-61",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 5,
+     "score": 67,
+     "degraded": false
+    },
+    {
+     "id": "B-63",
+     "gold": [],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 5,
+     "score": 67,
+     "degraded": false
+    },
+    {
+     "id": "B-64",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity",
+      "incompleteness",
+      "missing_edge_cases",
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    }
+   ]
+  },
+  {
+   "mode": "hybrid",
+   "split": "dev_b",
+   "n": 26,
+   "degraded": 0,
+   "micro": {
+    "precision": 0.893,
+    "recall": 0.862,
+    "f1": 0.877
+   },
+   "macro_f1": 0.914,
+   "per_type": {
+    "ambiguity": {
+     "precision": 1.0,
+     "recall": 0.833,
+     "f1": 0.909,
+     "support": 6,
+     "tp": 5,
+     "fp": 0,
+     "fn": 1
+    },
+    "incompleteness": {
+     "precision": 0.75,
+     "recall": 0.5,
+     "f1": 0.6,
+     "support": 6,
+     "tp": 3,
+     "fp": 1,
+     "fn": 3
+    },
+    "contradiction": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 6,
+     "tp": 6,
+     "fp": 0,
+     "fn": 0
+    },
+    "untestable": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 2,
+     "tp": 2,
+     "fp": 0,
+     "fn": 0
+    },
+    "missing_nfr": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0
+    },
+    "missing_edge_cases": {
+     "precision": 0.667,
+     "recall": 1.0,
+     "f1": 0.8,
+     "support": 4,
+     "tp": 4,
+     "fp": 2,
+     "fn": 0
+    },
+    "inconsistent_terms": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 1,
+     "tp": 1,
+     "fp": 0,
+     "fn": 0
+    },
+    "unrealistic": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "support": 3,
+     "tp": 3,
+     "fp": 0,
+     "fn": 0
+    }
+   },
+   "span_hit": 1.0,
+   "fpr_clean": 0.2,
+   "clean_n": 5,
+   "questions": {
+    "per_requirement": 1.154,
+    "max": 3,
+    "anchored": 1,
+    "fields_complete": 1,
+    "duplicates_per_req": 0,
+    "coverage_lexical": 0.909,
+    "coverage_judge": 0.857,
+    "rubric": {
+     "specificity": 4.615,
+     "grounding": 4.808,
+     "usefulness": 4.769,
+     "non_duplication": 5
+    },
+    "rubric_mean": 4.798
+   },
+   "score": {
+    "defective": 62.143,
+    "after_refine_defaults": 84.857,
+    "gold_fixed": 89.952,
+    "clean": 95
+   },
+   "time_per_req_s": 7.456,
+   "cost_per_req_usd": 0.00096,
+   "tokens_per_req": 3050,
+   "llm_calls": 90,
+   "cache_hits": 38,
+   "judge_cost_usd": 0.0025,
+   "judge_calls": 20,
+   "items": [
+    {
+     "id": "B-03",
+     "gold": [
+      "missing_edge_cases",
+      "unrealistic"
+     ],
+     "pred": [
+      "missing_edge_cases",
+      "unrealistic"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-05",
+     "gold": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-11",
+     "gold": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-14",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-16",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-17",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-18",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-22",
+     "gold": [
+      "ambiguity",
+      "untestable"
+     ],
+     "pred": [
+      "ambiguity",
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-25",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 100,
+     "degraded": false
+    },
+    {
+     "id": "B-26",
+     "gold": [
+      "ambiguity",
+      "incompleteness"
+     ],
+     "pred": [
+      "ambiguity"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-28",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-29",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-33",
+     "gold": [
+      "unrealistic"
+     ],
+     "pred": [
+      "unrealistic"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-36",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-39",
+     "gold": [
+      "incompleteness",
+      "missing_nfr"
+     ],
+     "pred": [
+      "missing_nfr"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-44",
+     "gold": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "pred": [
+      "ambiguity",
+      "missing_edge_cases"
+     ],
+     "questions": 2,
+     "score": 73,
+     "degraded": false
+    },
+    {
+     "id": "B-45",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-46",
+     "gold": [
+      "contradiction"
+     ],
+     "pred": [
+      "contradiction"
+     ],
+     "questions": 2,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-50",
+     "gold": [
+      "untestable"
+     ],
+     "pred": [
+      "untestable"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-51",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 98,
+     "degraded": false
+    },
+    {
+     "id": "B-54",
+     "gold": [
+      "ambiguity"
+     ],
+     "pred": [
+      "missing_edge_cases"
+     ],
+     "questions": 1,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-57",
+     "gold": [
+      "incompleteness",
+      "inconsistent_terms"
+     ],
+     "pred": [
+      "inconsistent_terms"
+     ],
+     "questions": 1,
+     "score": 91,
+     "degraded": false
+    },
+    {
+     "id": "B-58",
+     "gold": [
+      "unrealistic"
+     ],
+     "pred": [
+      "unrealistic"
+     ],
+     "questions": 1,
+     "score": 59,
+     "degraded": false
+    },
+    {
+     "id": "B-61",
+     "gold": [],
+     "pred": [
+      "incompleteness",
+      "missing_edge_cases"
+     ],
+     "questions": 3,
+     "score": 79,
+     "degraded": false
+    },
+    {
+     "id": "B-63",
+     "gold": [],
+     "pred": [],
+     "questions": 0,
+     "score": 99,
+     "degraded": false
+    },
+    {
+     "id": "B-64",
+     "gold": [
+      "incompleteness"
+     ],
+     "pred": [
+      "incompleteness"
+     ],
+     "questions": 1,
+     "score": 59,
      "degraded": false
     }
    ]

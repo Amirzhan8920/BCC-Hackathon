@@ -274,7 +274,9 @@ def render(results: list[dict], meta: dict) -> str:
           "Судья — та же модель, что и агент, поэтому оценка может быть завышена; лексическая метрика — независимая нижняя граница.",
           "- Циклы настройки «правка → замер» шли только на dev; dev_b в них не участвовал, но автор правил его видел. "
           "Записи из выданного документа (T-*) лежат в dev.",
-          "- Время — на одно требование, включая вызовы LLM (с кэшем повторный прогон почти мгновенный); стоимость — по ценам из `config/default.toml`.", ""]
+          "- Время — на одно требование (анализ: детектор, вопросы, критик), стоимость — по ценам из `config/default.toml`. "
+          "Цифры получены прогоном `--fresh` (без чтения кэша); при обычном запуске ответы берутся из кэша и время близко к нулю. "
+          "Стоимость LLM-судьи в «$/треб.» не входит.", ""]
     return "\n".join(L)
 
 
@@ -310,10 +312,12 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=0, help="только первые N записей сплита (отладка)")
     ap.add_argument("--out", default=str(ROOT / "eval" / "results.md"))
     ap.add_argument("--no-readme", action="store_true")
+    ap.add_argument("--fresh", action="store_true", help="не читать кэш LLM (реальные время и стоимость), кэш обновляется")
     a = ap.parse_args(argv)
     load_dotenv(ROOT / ".env")
     rows = load_rows()
     llm = StructuredLLM.from_config()
+    llm.read_cache = not a.fresh
     modes, skipped = [], []
     for m in a.modes.split(","):
         if m != "rules" and not llm.available:

@@ -63,6 +63,7 @@ class StructuredLLM:
                  schema_retries: int = 2):
         self.members = members or []
         self.cache = cache
+        self.read_cache = True  # False — свежие вызовы (кэш перезаписывается): честные время и стоимость
         self.cache_dir = Path(cache_dir) if cache_dir else ROOT / ".cache" / "llm"
         self.schema_retries = schema_retries
         self.usage = Usage()
@@ -96,7 +97,7 @@ class StructuredLLM:
         return h
 
     def _cache_get(self, key: str):
-        if not self.cache:
+        if not self.cache or not self.read_cache:
             return None
         p = self.cache_dir / key[:2] / f"{key}.json"
         if p.exists():
