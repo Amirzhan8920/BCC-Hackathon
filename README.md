@@ -146,6 +146,7 @@ python validate.py <файл требований> <файл отчёта .md|.h
 **Статус `submission/`.** Свежие прогоны тега **v0.2.2** (чистое дерево, в паспорте `0.2.2 (git v0.2.2)`) с DeepSeek, баннера «Неполный прогон» нет:
 - `submission/report.md` — на `docs/requirements.md`: 49 требований, самопроверка **20/20**, ключевые 11/11;
 - `submission/pdf_run/report.md` — на `examples/requirements.pdf`: те же 49 требований, **20/20**. Поддержка PDF подтверждена реальным прогоном.
+- `submission/gemini_run/report.md` — свежий прогон 27.11 (17:56 UTC) на `docs/requirements.md`, когда DeepSeek был недоступен: цепочка провайдеров сама переключилась на запасную модель Gemini (`gemini-3.5-flash-lite`). Самопроверка **20/20**, ключевые 11/11. Это проверка отказоустойчивости; основной отчёт для сдачи — `submission/report.md`.
 
 Повторить:
 
@@ -181,6 +182,7 @@ python selfcheck/selfcheck.py submission/report.json
 | Правила + DeepSeek, v0.2.1 | 11/11 | 19/20 (пропущен «нет схемы отката») |
 | **Правила + DeepSeek, v0.2.2, Markdown — `submission/report.json`** | **11/11** | **20/20** |
 | **Правила + DeepSeek, v0.2.2, PDF — `submission/pdf_run/report.json`** | **11/11** | **20/20** |
+| Правила + Gemini flash-lite (запасная модель, DeepSeek недоступен) — `submission/gemini_run/report.json` | 11/11 | 20/20 |
 
 Ответы модели не детерминированы, поэтому между прогонами возможен разброс 19–20/20. Пропуск «нет схемы отката» в v0.2.1 исправлен в v0.2.2: правило чек-листа перечисляет все неотмеченные пункты, и находка больше не зависит от модели.
 
