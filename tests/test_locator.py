@@ -58,3 +58,16 @@ def test_service_fields_are_not_requirements():
     rt = " ".join(r.text for r in reqs)
     assert "REST type" in rt and "Swagger" in rt and "Ф-1" in " ".join(r.doc_id for r in reqs)
     assert [r.rid for r in reqs][:2] == ["R-01", "R-02"] and service[0].rid == "S-01"
+
+
+def test_segmentation_has_no_junk():
+    from conftest import EXAMPLE_MD
+    from req_validator.loader import load_document
+    from req_validator.segmenter import segment_rules, split_service
+
+    reqs, service = split_service(segment_rules(load_document(EXAMPLE_MD)))
+    texts = [r.text.strip().lower() for r in reqs]
+    assert "или" not in texts and "не используются." not in texts
+    assert not any(t.startswith("{") or t.startswith("или") for t in texts)  # JSON-примеры — не требования
+    assert {s.kind for s in service} >= {"служебное поле", "пример", "пустое значение", "сведения о документе"}
+    assert 45 <= len(reqs) <= 50

@@ -70,6 +70,7 @@ def _load_pdf(path: Path) -> list[Page]:
     heading_sizes = sorted({sz for sz in sizes if sz >= body * 1.12}, reverse=True)
 
     pages: list[Page] = []
+    cont_cols: list[tuple[float, float]] | None = None  # столбцы таблицы, оборванной концом прошлой страницы
     for page in doc:
         items: list[tuple[float, str]] = []
         tables = []
@@ -83,6 +84,18 @@ def _load_pdf(path: Path) -> list[Page]:
             md = _rows_to_md(rows)
             if md:
                 items.append((t.bbox[1], md))
+        # продолжение таблицы из одной строки: find_tables её не видит, но рамки ячеек нарисованы
+        if cont_cols and not any(t.bbox[1] < 80 for t in tables):
+            row, box = _continuation_row(page, cont_cols)
+            if row:
+                items.append((-1.0, row))
+                boxes.append(box)
+        cont_cols = None
+        if tables and tables[-1].bbox[3] > page.rect.height - 80:
+            try:
+                cont_cols = [(c[0], c[2]) for c in tables[-1].rows[-1].cells if c]
+            except Exception:  # noqa: BLE001
+                cont_cols = None
         for b in page.get_text("dict")["blocks"]:
             if b.get("type") != 0:
                 continue
@@ -93,6 +106,28 @@ def _load_pdf(path: Path) -> list[Page]:
         items.sort(key=lambda x: x[0])
         pages.append(Page(page.number + 1, "\n\n".join(t for _, t in items if t.strip())))
     return pages
+
+
+def _continuation_row(page, cols: list[tuple[float, float]]):
+    """Строка таблицы вверху страницы, продолжающая таблицу прошлой страницы: слова раскладываем по столбцам."""
+    import pymupdf
+
+    x0, x1 = cols[0][0], cols[-1][1]
+    rects = [g["rect"] for g in page.get_drawings() if g["rect"].y0 < 80 and g["rect"].x0 >= x0 - 2 and g["rect"].x1 <= x1 + 2]
+    if not rects:
+        return "", None
+    y_bot = max(r.y1 for r in rects)
+    cells = [""] * len(cols)
+    for w in page.get_text("words"):
+        if w[3] > y_bot + 1 or w[0] < x0 - 2 or w[2] > x1 + 2:
+            continue
+        xc = (w[0] + w[2]) / 2
+        idx = next((i for i, (a, b) in enumerate(cols) if a <= xc < b), None)
+        if idx is not None:
+            cells[idx] = (cells[idx] + " " + w[4]).strip()
+    if sum(bool(c) for c in cells) < 2:
+        return "", None
+    return "| " + " | ".join(cells) + " |", pymupdf.Rect(x0 - 2, 0, x1 + 2, y_bot + 1)
 
 
 def _table_rows(page, table) -> list[list[str]]:

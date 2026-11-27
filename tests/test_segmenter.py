@@ -33,12 +33,22 @@ def test_template_tables_skipped():
 
 
 def test_pdf_matches_markdown():
+    pytest = __import__("pytest")
+    pytest.importorskip("pymupdf")
     if not EXAMPLE_PDF.exists():
-        import pytest
         pytest.skip("нет examples/requirements.pdf (tools/md2pdf.py)")
-    md = segment_rules(load_document(EXAMPLE_MD))
-    pdf = segment_rules(load_document(EXAMPLE_PDF))
+    from req_validator.quotes import norm
+    from req_validator.segmenter import split_service
+
+    md, _ = split_service(segment_rules(load_document(EXAMPLE_MD)))
+    pdf, _ = split_service(segment_rules(load_document(EXAMPLE_PDF)))
     assert [r.doc_id for r in pdf if r.doc_id.startswith("Ф")] == ["Ф-1", "Ф-2", "Ф-3", "Ф-4"]
     f4 = next(r for r in pdf if r.doc_id == "Ф-4")
-    assert "независимо от истории" in f4.text  # перенос через страницу склеен
-    assert abs(len(md) - len(pdf)) <= 5
+    assert "независимо от истории" in f4.text  # перенос пункта через страницу склеен
+    # каждое требование из Markdown есть в PDF и наоборот (таблицы, разорванные страницей, не теряют строк)
+    assert {norm(r.text) for r in md} == {norm(r.text) for r in pdf}
+    assert len(md) == len(pdf)
+    curl = next(r for r in pdf if r.text.startswith("CURL"))
+    swagger = next(r for r in pdf if r.text.startswith("Swagger"))
+    assert "строка 1" not in swagger.doc_id and curl.columns == swagger.columns  # нумерация и заголовок продолжаются
+    assert not any(r.text.startswith("enabled") and "message" in r.text for r in pdf)  # строка, разорванная страницей, не склеена

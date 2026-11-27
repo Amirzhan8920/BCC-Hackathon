@@ -17,6 +17,8 @@ ID_RE = re.compile(
     r"^\s*(?:[*\-•]\s+)?(?:\*\*)?\s*((?:[A-ZА-ЯЁ]{1,6}|FR|NFR|REQ)[-‑–]?\d+(?:\.\d+)*)\.?\s*(?:\*\*)?\.?\s*(.+)$"
 )
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.*)$")
+STATUS_LINE_RE = re.compile(r"^\*{0,2}[1-5]\d{2}\.\*{0,2}\s")
+CONNECTIVES = {"или", "либо", "или же", "а также", "и"}
 BULLET_RE = re.compile(r"^\s*(?:[*\-•]|(\d+)[.)])\s+(.*)$")
 TABLE_SEP_RE = re.compile(r"^\|?\s*:?-{2,}")
 
@@ -53,21 +55,41 @@ KIND_BY_SECTION = [
 SERVICE_KEYS = ("controller", "url type", "gitlab project", "framework", "author", "developer")
 
 
-def is_service(r: Requirement) -> bool:
+EMPTY_RE = re.compile(r"^(не используются|не используется|не применяется|не требуется|нет|отсутству\w+|—|-)\.?$", re.I)
+EXAMPLE_RE = re.compile(r"^(?:(?:или|либо)\s+)?(?:\*{0,2}\d{3}\*{0,2}\s*)?[{\[]", re.I)
+DOCINFO_SECTIONS = ("ревью требований", "блок согласующих", "лист согласования", "история изменений")
+
+
+def non_requirement(r: Requirement) -> str:
+    """Почему фрагмент — не требование: служебное поле, пример, пустое значение, сведения о документе. '' — требование."""
     sec = r.section.split(" › ")[-1].lower()
-    if any(k in sec for k in META_SECTIONS[:1]):  # «общие сведения» — вся таблица
-        return True
-    first = r.text.split("|", 1)[0].strip().lower()
-    return "общие параметры" in sec and first in SERVICE_KEYS
+    t = _clean(r.text).replace("`", "")
+    if any(k in sec for k in META_SECTIONS[:1]):  # «общие сведения» — паспорт задачи
+        return "служебное поле"
+    first = t.split("|", 1)[0].strip().lower()
+    if "общие параметры" in sec and first in SERVICE_KEYS:
+        return "служебное поле"
+    if EXAMPLE_RE.match(t):
+        return "пример"
+    if EMPTY_RE.match(t):
+        return "пустое значение"
+    if any(k in sec for k in DOCINFO_SECTIONS):
+        return "сведения о документе"
+    return ""
+
+
+def is_service(r: Requirement) -> bool:
+    return bool(non_requirement(r))
 
 
 def split_service(reqs: list[Requirement]) -> tuple[list[Requirement], list[Requirement]]:
-    """Отделяет служебные поля и перенумеровывает: требования R-01…, служебные поля S-01…"""
-    main = [r for r in reqs if not is_service(r)]
-    service = [r for r in reqs if is_service(r)]
+    """Отделяет не-требования и перенумеровывает: требования R-01…, прочее S-01… (kind = причина)."""
+    main = [r for r in reqs if not non_requirement(r)]
+    service = [r for r in reqs if non_requirement(r)]
     for i, r in enumerate(main, 1):
         r.rid = f"R-{i:02d}"
     for i, r in enumerate(service, 1):
+        r.kind = non_requirement(r)
         r.rid = f"S-{i:02d}"
     return main, service
 
@@ -103,7 +125,9 @@ def segment_rules(doc: Document) -> list[Requirement]:
 
     def add(doc_id: str, text: str, page: int | None, local_label: str | None = None):
         text = text.strip()
-        if not text or len(_clean(text)) < 3:
+        # «…карты. 404» — номер кода, приклеившийся к абзацу (заголовок следующего примера)
+        text = re.sub(r"(?<=[.!?])\s+\*{0,2}\d{3}\*{0,2}$", "", text)
+        if not text or len(_clean(text)) < 3 or _clean(text).lower().strip(" :") in CONNECTIVES:
             return
         sec = section_path()
         if not doc_id:
@@ -123,8 +147,12 @@ def segment_rules(doc: Document) -> list[Requirement]:
             )
         )
 
+    prev_header: list[str] | None = None  # заголовок таблицы, на которой закончилась прошлая страница
+    prev_row = 0
     for page in doc.pages:
         lines = page.text.splitlines()
+        first = next((x.strip() for x in lines if x.strip()), "")
+        cont_table = prev_header is not None and first.startswith("|")
         i = 0
         # перенос пункта через границу страницы: страница начинается со строчной буквы
         if reqs and lines and lines[0].strip()[:1].islower() and not reqs[-1].text.rstrip().endswith((".", ":", ";")):
@@ -134,6 +162,8 @@ def segment_rules(doc: Document) -> list[Requirement]:
             reqs[-1].text += " " + " ".join(cont)
         table_header: list[str] | None = None
         table_row = 0
+        last_header: list[str] | None = None
+        last_row = 0
         in_code = False
         code_buf: list[str] = []
         para_buf: list[str] = []
@@ -164,7 +194,7 @@ def segment_rules(doc: Document) -> list[Requirement]:
                         if reqs and reqs[-1].section == section_path():
                             reqs[-1].text += "\n" + code
                         else:
-                            add("", code, page.number, "пример")
+                            add("", code, page.number, "блок кода")
                 else:
                     flush_para()
                     in_code = True
@@ -174,6 +204,8 @@ def segment_rules(doc: Document) -> list[Requirement]:
                 continue
             if not st:
                 flush_para()
+                if table_header is not None:
+                    last_header, last_row = table_header, table_row
                 table_header = None
                 continue
             if st == "---":
@@ -197,9 +229,18 @@ def segment_rules(doc: Document) -> list[Requirement]:
                 ):
                     continue
                 if table_header is None:
-                    table_header = [_clean(c) for c in cells]
-                    table_row = 0
-                    continue
+                    hdr = [_clean(c) for c in cells]
+                    if cont_table and prev_header and len(cells) == len(prev_header):
+                        # таблица продолжается с прошлой страницы: прежний заголовок и нумерация строк
+                        cont_table = False
+                        table_header, table_row = prev_header, prev_row
+                        if hdr == prev_header:
+                            continue  # заголовок повторён на новой странице
+                    else:
+                        cont_table = False
+                        table_header = hdr
+                        table_row = 0
+                        continue
                 sec_l = section_path().lower()
                 if any(k in sec_l for k in SKIP_TABLE_SECTIONS):
                     continue
@@ -228,6 +269,8 @@ def segment_rules(doc: Document) -> list[Requirement]:
                 add(mid.group(1).replace("‑", "-").replace("–", "-"), " ".join(body), page.number)
                 continue
             mb = BULLET_RE.match(line)
+            if mb and mb.group(1) and int(mb.group(1)) >= 100:
+                mb = None  # «200. Ответ…» — код ответа, а не номер пункта списка
             if mb:
                 flush_para()
                 num = mb.group(1)
@@ -241,10 +284,16 @@ def segment_rules(doc: Document) -> list[Requirement]:
                     i += 1
                 add("", " ".join(body), page.number, f"п. {num}" if num else None)
                 continue
-            if para_buf and st.startswith("**"):
-                flush_para()  # строка с жирной меткой («**200.** …») — отдельный пункт
+            if para_buf and (st.startswith("**") or STATUS_LINE_RE.match(st)):
+                flush_para()  # строка с меткой кода ответа («**200.** …», «200. …») — отдельный пункт
             para_buf.append(st)
         flush_para()
+        # таблица на конце страницы может продолжиться на следующей
+        last_line = next((x.strip() for x in reversed(lines) if x.strip()), "")
+        if last_line.startswith("|"):
+            prev_header, prev_row = (table_header, table_row) if table_header is not None else (last_header, last_row)
+        else:
+            prev_header, prev_row = None, 0
 
     # документ-заголовок и вводный текст до первого раздела — не требования
     title_only = {doc.title}
