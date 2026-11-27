@@ -32,11 +32,12 @@ def load_report(path: str) -> Report:
     verdict = Verdict(v["ready"], v["rationale"], v.get("fix_first", []), [Question(**q) for q in v.get("questions", [])])
     rep = Report(run, reqs, checks, sc, verdict, [_f(f) for f in d.get("rejected", [])])
     # служебные поля шаблона — не требования (номера R-xx прогона сохраняем, чтобы ссылки D-/Q- не поехали)
-    from .segmenter import is_service
+    from .segmenter import is_service, non_requirement
 
     keep = [(r, c) for r, c in zip(rep.requirements, rep.checks) if not is_service(r)]
     for r, c in zip(rep.requirements, rep.checks):
         if is_service(r):
+            r.kind = non_requirement(r)
             rep.service.append(r)
             rep.set_check.findings += c.findings
     rep.requirements, rep.checks = [r for r, _ in keep], [c for _, c in keep]
@@ -55,6 +56,9 @@ def main(argv=None) -> int:
         print(__doc__)
         return 2
     rep = load_report(a[0])
+    from .postprocess import postprocess
+
+    postprocess(rep)
     enrich_questions(rep)
     rep.run.rendered_by = agent_version()
     for f in write_report(rep, a[1]):

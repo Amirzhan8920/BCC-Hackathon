@@ -41,7 +41,8 @@ def _finding_md(f: Finding) -> list[str]:
         rel = f" ({f.related_location})" if f.related_location else ""
         out.append(f"  - Связанное место{rel}: «{_q(f.related_quote)}»")
     if f.also:
-        out.append(f"  - Проявляется также: {'; '.join(f.also)}")
+        more = f" и ещё {len(f.also) - 5}" if len(f.also) > 5 else ""
+        out.append(f"  - Проявляется также: {'; '.join(f.also[:5])}{more}")
     if f.also_criteria:
         out.append(f"  - Нарушает также: {', '.join(f.also_criteria)}")
     out.append(f"  - Проблема: {f.problem}")
@@ -50,6 +51,11 @@ def _finding_md(f: Finding) -> list[str]:
     if f.question:
         out.append(f"  - Вопрос аналитику: {f.question}")
     return out
+
+
+def _service_summary(rep: Report) -> str:
+    c = Counter(s.kind or "служебное поле" for s in rep.service)
+    return ", ".join(f"{k} — {v}" for k, v in c.items())
 
 
 def _findings_block(fs: list[Finding]) -> list[str]:
@@ -124,8 +130,13 @@ def render_markdown(rep: Report) -> str:
         L.append(f"| {q.rid} | {_c(q.doc_id)} | {_c(q.section)} | {_c(q.short)} |")
     L.append("")
     if rep.service:
-        L += [f"Служебные поля шаблона (паспорт задачи и API-метода) требованиями не считаются и по критериям не проверяются: "
-              + "; ".join(f"{s.rid} «{_c(_q(s.text.split('|', 1)[0].strip(), 40))}»" for s in rep.service) + ".", ""]
+        L += ["Не считаются требованиями и по критериям не проверяются (цитаты из них всё равно привязываются к месту):", ""]
+        groups: dict[str, list] = {}
+        for s_ in rep.service:
+            groups.setdefault(s_.kind or "служебное поле", []).append(s_)
+        for kind, items in groups.items():
+            L.append(f"- *{kind}*: " + "; ".join(f"{x.rid} «{_c(_q(x.text.split('|', 1)[0].strip().replace(chr(10), ' '), 40))}»" for x in items))
+        L.append("")
 
     L += ["## 3. Проверка каждого требования", ""]
     L += ["Обозначения: ✅ соответствует, ❌ нарушение, — неприменимо.", ""]
@@ -159,7 +170,7 @@ def render_markdown(rep: Report) -> str:
     L += [
         "| Показатель | Значение |",
         "|---|---|",
-        f"| Требований выделено | {len(rep.requirements)}" + (f" (+ служебных полей шаблона: {len(rep.service)})" if rep.service else "") + " |",
+        f"| Требований выделено | {len(rep.requirements)}" + (f" (не требования: {_service_summary(rep)})" if rep.service else "") + " |",
         f"| Требований с замечаниями | {with_defects} |",
         f"| Нарушений всего | {len(allf)} |",
         f"| 🔴 критичных | {sev.get('критичный', 0)} |",
@@ -176,23 +187,37 @@ def render_markdown(rep: Report) -> str:
         L += ["**По критериям:** " + ", ".join(f"{k} — {v}" for k, v in by_crit.most_common()), ""]
     L += ["### Критичные дефекты", ""]
     crit = [f for f in allf if f.severity == "критичный"]
+    major = [f for f in allf if f.severity == "значительный"]
     if not crit:
         L += ["Критичных дефектов не найдено.", ""]
-    used = set()
-    for title, names in CRIT_GROUPS:
-        grp = [f for f in crit if set(f.all_criteria) & names]
+
+    def group_of(f: Finding) -> str:
+        # основная группа — по основному критерию, иначе по критерию склеенного дубля
+        for title, names in CRIT_GROUPS:
+            if f.criterion in names:
+                return title
+        for title, names in CRIT_GROUPS:
+            if set(f.also_criteria) & names:
+                return title
+        return "Прочие критичные"
+
+    def line(f: Finding) -> str:
+        also = [c for c in f.all_criteria[1:]]
+        tail = f" (также: {', '.join(a.lower() for a in also)})" if also else ""
+        return f"- {f.fid} — {f.location}: «{_q(f.quote, 120)}» — {_q(f.problem, 260)}{tail}"
+
+    for title, _names in CRIT_GROUPS:  # три группы из ТЗ выводятся всегда
+        grp = [f for f in crit if group_of(f) == title]
+        L += [f"**{title}**", ""]
         if grp:
-            L += [f"**{title}**", ""]
-            for f in grp:
-                used.add(f.fid)
-                L.append(f"- {f.fid} — {f.location}: «{_q(f.quote, 120)}» — {f.problem}")
-            L.append("")
-    rest = [f for f in crit if f.fid not in used]
-    if rest:
-        L += ["**Прочие критичные**", ""]
-        for f in rest:
-            L.append(f"- {f.fid} — {f.location}: «{_q(f.quote, 120)}» — {f.problem}")
+            L += [line(f) for f in grp]
+        else:
+            mj = [f.fid for f in major if group_of(f) == title]
+            L.append("- критичных нет; значительные: " + (", ".join(mj) if mj else "нет"))
         L.append("")
+    rest = [f for f in crit if group_of(f) == "Прочие критичные"]
+    if rest:
+        L += ["**Прочие критичные**", ""] + [line(f) for f in rest] + [""]
 
     v = rep.verdict
     L += [

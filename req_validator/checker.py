@@ -31,6 +31,7 @@ from .segmenter import segment_llm, segment_rules, split_service
 from .version import agent_version
 
 Log = Callable[[str], None]
+SHORT_QUOTE = 12  # цитата короче (после нормализации) привязывается только к требованию-подсказке
 
 
 def _default_log(msg: str) -> None:
@@ -187,7 +188,7 @@ def run(
     if not reqs:
         raise RuntimeError("Не удалось выделить ни одного требования")
     reqs, service = split_service(reqs)
-    log(f"[2/6] Выделено требований: {len(reqs)} (+ служебных полей шаблона: {len(service)}; нарезчик: {mode})")
+    log(f"[2/6] Выделено требований: {len(reqs)} (+ не требований — служебные поля, примеры, сведения о документе: {len(service)}; нарезчик: {mode})")
 
     loc = Locator(doc, reqs + service)
     by_rid = {r.rid: r for r in reqs + service}
@@ -285,13 +286,25 @@ def run(
         kept = []
         for f in fs:
             hint = [by_rid[x] for x in (f.rids or hint_rids or []) if x in by_rid]
-            ok, where = loc.describe(f.quote, hint)
+            qn = norm(f.quote)
+            if len(qn) < SHORT_QUOTE and not any(qn == n for _, n in loc.req_norm):
+                # короткая цитата («или», «GET») встречается во многих местах: только требование-подсказка
+                if not any(qn in norm(h.text) for h in hint):
+                    f.verified = False
+                    f.problem += " [отброшено: короткая цитата без однозначного места]"
+                    rejected.append(f)
+                    continue
+                hint = [h for h in hint if qn in norm(h.text)]
+                r = hint[0]
+                ok, where = True, f"{r.rid} ({r.doc_id}), {r.section}" + (f", стр. {r.page}" if doc.fmt == "pdf" and r.page else "")
+            else:
+                ok, where = loc.describe(f.quote, hint)
             if not ok:
                 f.verified = False
                 rejected.append(f)
                 continue
             f.verified, f.location = True, where
-            if f.related_quote:
+            if f.related_quote and len(norm(f.related_quote)) >= SHORT_QUOTE:
                 ok2, where2 = loc.describe(f.related_quote)
                 if ok2:
                     f.related_location = where2
@@ -345,7 +358,9 @@ def run(
     )
     rep = Report(run_info, reqs, list(checks.values()), set_check, verdict, rejected, service)
     from .enrich import enrich_questions
+    from .postprocess import postprocess
 
+    postprocess(rep)
     enrich_questions(rep)
     return rep
 
