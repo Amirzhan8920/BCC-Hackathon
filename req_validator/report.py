@@ -42,6 +42,8 @@ def _finding_md(f: Finding) -> list[str]:
         out.append(f"  - Связанное место{rel}: «{_q(f.related_quote)}»")
     if f.also:
         out.append(f"  - Проявляется также: {'; '.join(f.also)}")
+    if f.also_criteria:
+        out.append(f"  - Нарушает также: {', '.join(f.also_criteria)}")
     out.append(f"  - Проблема: {f.problem}")
     if f.recommendation:
         out.append(f"  - Как исправить: {f.recommendation}")
@@ -161,7 +163,7 @@ def render_markdown(rep: Report) -> str:
         f"| Отброшено (цитата не найдена в документе) | {len(rep.rejected)} |",
         "",
     ]
-    by_crit = Counter(f.criterion for f in allf)
+    by_crit = Counter(c for f in allf for c in f.all_criteria)
     if by_crit:
         L += ["**По критериям:** " + ", ".join(f"{k} — {v}" for k, v in by_crit.most_common()), ""]
     L += ["### Критичные дефекты", ""]
@@ -170,7 +172,7 @@ def render_markdown(rep: Report) -> str:
         L += ["Критичных дефектов не найдено.", ""]
     used = set()
     for title, names in CRIT_GROUPS:
-        grp = [f for f in crit if f.criterion in names]
+        grp = [f for f in crit if set(f.all_criteria) & names]
         if grp:
             L += [f"**{title}**", ""]
             for f in grp:

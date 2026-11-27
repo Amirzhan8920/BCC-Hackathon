@@ -57,6 +57,11 @@ class Finding:
     question: str = ""  # уточняющий вопрос аналитику/заказчику, снимающий дефект
     duplicate_of: str = ""  # тот же дефект уже описан в другом замечании
     also: list[str] = field(default_factory=list)  # другие места, где проявляется этот дефект
+    also_criteria: list[str] = field(default_factory=list)  # критерии склеенных дублей
+
+    @property
+    def all_criteria(self) -> list[str]:
+        return [self.criterion] + [c for c in self.also_criteria if c != self.criterion]
 
 
 @dataclass

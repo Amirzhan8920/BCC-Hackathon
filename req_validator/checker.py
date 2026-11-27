@@ -67,9 +67,15 @@ class Locator:
         hit = self.index.find(quote)
         if hit is None:
             return False, ""
-        own = self.owners(quote) or (hint or [])
-        if own:
-            r = own[0]
+        own = self.owners(quote)
+        hint = hint or []
+        # 1) цитата встречается в нескольких требованиях — берём то, которое проверялось (hint), а не первое по документу
+        preferred = [r for r in own if r in hint]
+        r = preferred[0] if preferred else (own[0] if own else None)
+        # 2) точного вхождения нет (нечёткое совпадение) — hint только если цитата действительно из его текста
+        if r is None:
+            r = next((h for h in hint if self._fuzzy_in(quote, h)), None)
+        if r is not None:
             loc = f"{r.rid} ({r.doc_id}), {r.section}"
             if self.doc.fmt == "pdf" and r.page:
                 loc += f", стр. {r.page}"
@@ -80,9 +86,21 @@ class Locator:
             loc += f", стр. {hit.page}"
         return True, loc
 
+    def _fuzzy_in(self, quote: str, r: Requirement) -> bool:
+        from .quotes import _best_window
+
+        return _best_window(norm(quote), norm(r.text)) >= 0.85
+
     def _section_at(self, page: int, quote: str) -> str:
         text = next((norm(p.text) for p in self.doc.pages if p.number == page), "")
-        pos = text.find(norm(quote))
+        q = norm(quote)
+        pos = text.find(q)
+        if pos < 0:  # нечёткое совпадение: ищем по самому длинному куску цитаты
+            w = q.split()
+            for i in range(max(1, len(w) - 3)):
+                chunk = " ".join(w[i:i + 4])
+                if len(chunk) >= 8 and (pos := text.find(chunk)) >= 0:
+                    break
         best = ""
         for pg, hp, name in self.headings:
             if pg < page or (pg == page and 0 <= hp <= max(pos, 0)):
@@ -387,6 +405,8 @@ def _consolidate(llm: BaseLLM, findings: list[Finding], log: Log) -> int:
                 continue
             d = by_id[x]
             d.duplicate_of = primary
+            if d.criterion != p.criterion and d.criterion not in p.also_criteria:
+                p.also_criteria.append(d.criterion)  # не теряем «Проверяемость» и т. п. дубля
             if d.location and d.location != p.location and d.location not in p.also:
                 p.also.append(d.location)
             n += 1

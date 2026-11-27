@@ -30,7 +30,14 @@ def load_report(path: str) -> Report:
     sc = SetCheck([CriterionVerdict(**v) for v in d["set_check"]["verdicts"]], [_f(f) for f in d["set_check"]["findings"]])
     v = d["verdict"]
     verdict = Verdict(v["ready"], v["rationale"], v.get("fix_first", []), [Question(**q) for q in v.get("questions", [])])
-    return Report(run, reqs, checks, sc, verdict, [_f(f) for f in d.get("rejected", [])])
+    rep = Report(run, reqs, checks, sc, verdict, [_f(f) for f in d.get("rejected", [])])
+    # отчёты v0.1 не хранили критерии склеенных дублей — восстанавливаем
+    by = {f.fid: f for f in rep.all_findings(True)}
+    for f in rep.all_findings(True):
+        p = by.get(f.duplicate_of)
+        if p and f.criterion != p.criterion and f.criterion not in p.also_criteria:
+            p.also_criteria.append(f.criterion)
+    return rep
 
 
 def main(argv=None) -> int:
