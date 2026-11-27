@@ -33,6 +33,20 @@ class BaseLLM:
         self._last = 0.0
         self._lock = threading.Lock()
         self.usage: Counter = Counter()  # успешные ответы по моделям
+        self.tokens_in = 0  # учёт токенов (если провайдер их возвращает)
+        self.tokens_out = 0
+        self._tl = threading.local()
+
+    def _record_tokens(self, tin, tout) -> None:
+        tin, tout = int(tin or 0), int(tout or 0)
+        self._tl.last = (tin, tout)
+        with self._lock:
+            self.tokens_in += tin
+            self.tokens_out += tout
+
+    @property
+    def last_tokens(self) -> tuple[int, int]:
+        return getattr(self._tl, "last", (0, 0))
 
     @property
     def available(self) -> bool:
@@ -166,6 +180,9 @@ class GeminiLLM(BaseLLM):
                 response_mime_type="application/json",
             ),
         )
+        um = getattr(resp, "usage_metadata", None)
+        if um is not None:
+            self._record_tokens(getattr(um, "prompt_token_count", 0), getattr(um, "candidates_token_count", 0))
         if not resp.text:
             raise LLMError("пустой ответ модели (возможно, сработал фильтр безопасности)")
         return resp.text
@@ -174,13 +191,13 @@ class GeminiLLM(BaseLLM):
 class OpenAICompatLLM(BaseLLM):
     provider = "openai"
 
-    def __init__(self) -> None:
+    def __init__(self, key: str | None = None, base: str | None = None, model: str | None = None) -> None:
         super().__init__()
         import httpx
 
-        self.key = os.getenv("OPENAI_API_KEY", "")
-        self.base = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        self.model = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+        self.key = key if key is not None else os.getenv("OPENAI_API_KEY", "")
+        self.base = (base or os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
+        self.model = model or os.getenv("OPENAI_MODEL", "gpt-4o-mini")
         self.http = httpx.Client(timeout=float(os.getenv("LLM_TIMEOUT", "300")))
 
     def _raw(self, system: str, user: str) -> str:
@@ -194,7 +211,10 @@ class OpenAICompatLLM(BaseLLM):
         }
         r = self.http.post(f"{self.base}/chat/completions", json=body, headers=headers)
         r.raise_for_status()
-        return r.json()["choices"][0]["message"]["content"]
+        data = r.json()
+        u = data.get("usage") or {}
+        self._record_tokens(u.get("prompt_tokens"), u.get("completion_tokens"))
+        return data["choices"][0]["message"]["content"]
 
 
 class AnthropicLLM(BaseLLM):
@@ -223,7 +243,10 @@ class AnthropicLLM(BaseLLM):
             },
         )
         r.raise_for_status()
-        return "".join(b.get("text", "") for b in r.json()["content"])
+        data = r.json()
+        u = data.get("usage") or {}
+        self._record_tokens(u.get("input_tokens"), u.get("output_tokens"))
+        return "".join(b.get("text", "") for b in data["content"])
 
 
 class NoLLM(BaseLLM):

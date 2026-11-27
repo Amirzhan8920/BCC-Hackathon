@@ -1,0 +1,50 @@
+# Настройки пайплайна анализа требований. Секреты здесь не хранятся — только в .env.
+
+[providers]
+# Порядок fallback: первый доступный (есть ключ) и ответивший провайдер; если все упали — rules-only.
+chain = ["deepseek", "gemini"]
+cache_dir = ".cache/llm"     # дисковый кэш ответов LLM (ключ = sha256 провайдер+модель+промпт)
+cache = true
+max_schema_retries = 2        # повторов, если ответ не прошёл pydantic-валидацию
+
+[providers.deepseek]
+base_url = "https://api.deepseek.com"
+model = "deepseek-chat"
+key_env = "DEEPSEEK_API_KEY"   # также принимается OPENAI_API_KEY при OPENAI_BASE_URL=api.deepseek.com
+# Цены за 1M токенов, USD. Проверьте актуальность на api-docs.deepseek.com/quick_start/pricing.
+price_in = 0.28
+price_out = 0.42
+
+[providers.gemini]
+model = "gemini-3.8-flash"
+key_env = "GEMINI_API_KEY"
+price_in = 0.0    # бесплатный тариф AI Studio
+price_out = 0.0
+
+[pipeline]
+mode = "hybrid"               # rules | llm | hybrid
+llm_critic = true             # LLM-критик поверх детерминированного критика
+max_questions = 7
+min_questions_if_defects = 1
+domain = "bank"               # bank — включить банковский пакет проверок (KYC/AML, ПДн, лимиты, SLA, аудит, РК)
+
+[critic]
+min_question_len = 25
+max_question_len = 320
+dup_threshold = 0.62          # похожесть вопросов (0..1), выше — дубль
+generic_patterns = ["уточните требование", "опишите подробнее", "что имеется в виду\\?$", "можно ли уточнить"]
+
+[scoring]
+# Штраф за дефект по критичности; характеристика не опускается ниже 0.
+penalty = { critical = 60, major = 35, minor = 15 }
+# Потолок итогового балла по худшему дефекту: требование с критичным дефектом не может быть «хорошим».
+cap = { critical = 59, major = 79, minor = 92 }
+# Веса характеристик ISO/IEC/IEEE 29148 5.2.5 в итоговом балле (сумма = 1).
+weights = { "Однозначность" = 0.18, "Полнота" = 0.20, "Непротиворечивость" = 0.16, "Проверяемость" = 0.18, "Выполнимость" = 0.10, "Единичность" = 0.06, "Соответствие" = 0.06, "Независимость" = 0.06 }
+
+[savings]
+# Допущения для расчёта экономии времени аналитика (правьте под свою команду).
+manual_minutes_per_requirement = 15   # ручное ревью требования + формулировка вопросов
+manual_minutes_per_ac = 10            # ручное написание AC в Gherkin и тест-кейсов
+agent_review_minutes_per_requirement = 4   # аналитик проверяет вывод агента
+analyst_hourly_rate_kzt = 9000

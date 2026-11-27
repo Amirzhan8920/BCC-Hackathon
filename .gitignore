@@ -10,3 +10,5 @@ venv/
 # отчёты локальных прогонов; сдаваемый отчёт кладите в submission/
 reports/*
 !reports/.gitkeep
+.cache/
+eval/runs/
