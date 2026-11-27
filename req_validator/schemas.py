@@ -8,7 +8,7 @@ from __future__ import annotations
 from enum import Enum
 from typing import Literal, Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 
 class DefectType(str, Enum):
@@ -118,6 +118,32 @@ class Question(BaseModel):
     @classmethod
     def _t(cls, v):
         return _norm_type(v)
+
+    @field_validator("options", mode="before")
+    @classmethod
+    def _opts(cls, v):
+        out = []
+        for o in v or []:
+            if isinstance(o, BaseModel):
+                o = o.model_dump()
+            if isinstance(o, str):
+                o = {"label": o}
+            if isinstance(o, dict):
+                o = {**o, "label": str(o.get("label") or o.get("text") or o.get("clause") or "")[:200],
+                     "clause": str(o.get("clause") or "")[:500]}
+                if o["label"]:
+                    out.append(o)
+        return out[:3]
+
+    @field_validator("apply", mode="before")
+    @classmethod
+    def _apply(cls, v):
+        return "replace" if str(v).lower().startswith("repl") else "append"
+
+    @field_validator("text", "span", "why", mode="before")
+    @classmethod
+    def _trim(cls, v):
+        return str(v or "").strip()[:500] if v is not None else v
 
     @field_validator("addressee", mode="before")
     @classmethod
@@ -237,12 +263,38 @@ class RefineResult(BaseModel):
 
 
 # --- схемы ответов LLM (то, что модель обязана вернуть)
+def _keep_valid(model, items):
+    """Поэлементная валидация: один битый элемент не валит весь ответ модели."""
+    out = []
+    for it in items or []:
+        try:
+            out.append(model.model_validate(it))
+        except ValidationError:
+            continue
+    return out
+
+
 class LLMDefects(BaseModel):
     defects: list[Defect] = Field(default_factory=list)
+
+    @field_validator("defects", mode="before")
+    @classmethod
+    def _f(cls, v):
+        if isinstance(v, list):
+            for it in v:
+                if isinstance(it, dict) and isinstance(it.get("span"), str) and len(it["span"]) > 400:
+                    it["span"] = it["span"][:400]
+            return _keep_valid(Defect, v)
+        return v
 
 
 class LLMQuestions(BaseModel):
     questions: list[Question] = Field(default_factory=list)
+
+    @field_validator("questions", mode="before")
+    @classmethod
+    def _f(cls, v):
+        return _keep_valid(Question, v) if isinstance(v, list) else v
 
 
 class CriticVerdict(BaseModel):
@@ -267,6 +319,14 @@ class JudgeItem(BaseModel):
     grounding: int = Field(ge=1, le=5)
     usefulness: int = Field(ge=1, le=5)
     non_duplication: int = Field(ge=1, le=5)
+
+    @field_validator("specificity", "grounding", "usefulness", "non_duplication", mode="before")
+    @classmethod
+    def _clamp(cls, v):
+        try:
+            return max(1, min(5, int(round(float(v)))))
+        except (TypeError, ValueError):
+            return 3
 
 
 class LLMJudge(BaseModel):

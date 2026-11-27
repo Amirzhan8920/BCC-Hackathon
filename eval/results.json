@@ -1,14 +1,11 @@
 {
  "meta": {
-  "date": "2026-11-27 14:21",
+  "date": "2026-11-27 14:22",
   "n_total": 85,
   "n_dev": 59,
   "n_holdout": 26,
   "providers": "rules-only",
-  "skipped": [
-   "llm",
-   "hybrid"
-  ]
+  "skipped": []
  },
  "results": [
   {

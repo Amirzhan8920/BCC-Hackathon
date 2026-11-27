@@ -1,10 +1,8 @@
 # Результаты eval
 
-Дата: 2026-11-27 14:21. Датасет: `data/dataset.jsonl` (85 требований; dev 59, holdout 26). Провайдеры: rules-only.
+Дата: 2026-11-27 14:22. Датасет: `data/dataset.jsonl` (85 требований; dev 59, holdout 26). Провайдеры: rules-only.
 
 Регрессия документного прогона: **20/20 заложенных дефектов (ключевых 11/11) — `submission/report.json`**.
-
-> Пропущены режимы: llm, hybrid — нет ключа LLM (`DEEPSEEK_API_KEY` / `GEMINI_API_KEY` в `.env`). Запуск: `python eval/run_eval.py --judge`.
 
 ## Сводка по режимам
 

@@ -133,7 +133,7 @@ class ScriptedLLM(BaseLLM):
 
 def test_fallback_to_second_provider_and_schema_retry(tmp_path):
     bad = ScriptedLLM([LLMError("quota")])
-    good = ScriptedLLM(['{"defects":[{"type":"wrong"}]}',  # не проходит схему → повтор с ошибкой
+    good = ScriptedLLM(['{"defects": "oops"}',  # не проходит схему → повтор с ошибкой
                         '{"defects":[{"type":"ambiguity","span":"быстро","severity":"major"}]}'])
     good.max_retries = 1
     s = StructuredLLM([_Member("a", bad, 0, 0), _Member("b", good, 1.0, 2.0)], cache_dir=str(tmp_path), cache=True)
@@ -203,3 +203,15 @@ def test_document_chain_falls_back():
     assert ch.json("s", "u") == {"ok": 1} and ch.calls == 1
     with pytest.raises(LLMError):
         ChainLLM([])
+
+
+def test_llm_schemas_are_tolerant_per_item():
+    from req_validator.schemas import LLMDefects, LLMQuestions
+
+    d = LLMDefects.model_validate({"defects": [{"type": "нечто", "span": "x y"}, {"type": "ambiguity", "span": "быстро"}]})
+    assert [x.span for x in d.defects] == ["быстро"]
+    q = LLMQuestions.model_validate({"questions": [
+        {"text": "За какое время блокируется карта (p95)?", "span": "быстро", "defect_type": "ambiguity",
+         "options": ["5 с", "30 с"], "apply": "заменить", "addressee": "Business owner"},
+        {"text": "?", "span": "", "defect_type": "ambiguity"}]})
+    assert len(q.questions) == 1 and q.questions[0].options[0].label == "5 с" and q.questions[0].addressee == "бизнес"

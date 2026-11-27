@@ -174,7 +174,7 @@ def run(
     by_rid = {r.rid: r for r in reqs}
 
     # ---- правила
-    rule_findings = run_rules(doc, reqs)
+    rule_findings = run_rules(doc, reqs) + _agent_rule_findings(reqs)
     log(f"[3/6] Правила нашли подсказок: {len(rule_findings)}")
 
     checks = {r.rid: RequirementCheck(r.rid) for r in reqs}
@@ -326,6 +326,36 @@ def run(
 
     enrich_questions(rep)
     return rep
+
+
+TYPE_TO_CRITERION = {
+    "ambiguity": "Однозначность", "incompleteness": "Полнота", "contradiction": "Корректность",
+    "untestable": "Проверяемость", "missing_nfr": "Полнота", "missing_edge_cases": "Полнота",
+    "inconsistent_terms": "Соответствие", "unrealistic": "Выполнимость",
+}
+SEV_TO_RU = {"critical": "критичный", "major": "значительный", "minor": "незначительный"}
+
+
+def _agent_rule_findings(reqs: list[Requirement]) -> list[Finding]:
+    """Детекторы пайплайна анализа требований (8 типов + банковский пакет) как дополнительные правила документа."""
+    from .agents.domain_bank import detect_bank
+    from .agents.parser import parse
+    from .agents.questions import question_from_defect
+    from .agents.rule_detectors import run_rule_detectors
+
+    out: list[Finding] = []
+    for r in reqs:
+        if r.kind == "meta":
+            continue
+        p = parse(r.text)
+        ds = [d for d in run_rule_detectors(r.text, (), p) + detect_bank(p) if d.rule_id != "inc.short"]
+        for d in ds:
+            q = question_from_defect(d, r.text)
+            out.append(Finding(
+                criterion=TYPE_TO_CRITERION[d.type.value], severity=SEV_TO_RU[d.severity], quote=d.span,
+                problem=d.explanation, recommendation=(q.default.clause or q.default.label) if q.default else "",
+                question=q.text, rids=[r.rid], source="rule"))
+    return out
 
 
 def _consolidate(llm: BaseLLM, findings: list[Finding], log: Log) -> int:
