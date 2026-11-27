@@ -112,7 +112,7 @@ def render_markdown(rep: Report) -> str:
         f"| Версия агента | {_c(r.agent_version)} |",
         *([f"| Отчёт перерендерен | {_c(r.rendered_by)} из report.json этого прогона (находки не менялись) |"] if r.rendered_by else []),
         f"| Нарезка требований | {_c(r.segmenter)} |",
-        f"| Обращений к модели | {r.llm_calls} |",
+        f"| Обращений к модели (все попытки, включая повторы) | {r.llm_calls} |",
         f"| Длительность | {r.duration_s} с |",
         "| Критерии | ISO/IEC/IEEE 29148:2018 п. 5.2.5, 5.2.6; IEEE Std 830-1998 п. 4.3 |",
         "",

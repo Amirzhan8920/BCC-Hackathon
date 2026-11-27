@@ -57,8 +57,12 @@ def _pick_default(options: list[str], recommendation: str) -> str:
     return best
 
 
+LOC_KINDS = [("functional", "Функциональные требования"), ("acceptance", "Критерии приемки"), ("acceptance", "Критерии приёмки")]
+
+
 def enrich_questions(rep: Report) -> None:
     by_fid = {f.fid: f for f in rep.all_findings(True)}
+    kinds = {r.rid: r.kind for r in rep.requirements}
     for q in rep.verdict.questions:
         fs = [by_fid[x] for x in q.fids if x in by_fid]
         types = list(dict.fromkeys(defect_type(f) for f in fs)) or ["incompleteness"]
@@ -66,9 +70,13 @@ def enrich_questions(rep: Report) -> None:
         q.quote = fs[0].quote if fs else ""
         q.priority_label = PRIO.get(q.priority, "важно")
         q.to = TO_MAP.get(q.to, q.to)
-        q.why = (fs[0].problem if fs and len(fs[0].problem) <= 220 else TYPE_WHY[types[0]])
+        q.why = TYPE_WHY[types[0]]  # риск для бизнеса/разработки, а не пересказ проблемы
         low = (q.text + " " + q.quote).lower()
         q.topic = next((name for name, pat in TOPICS if re.search(pat, low)), "прочее")
+        # противоречия между функциональными требованиями и критериями приёмки — это бизнес-правила
+        own_kinds = {kinds.get(r) for f in fs for r in f.rids} | {k for f in fs for k, w in LOC_KINDS if w in f.location + f.related_location}
+        if "contradiction" in types and own_kinds & {"functional", "acceptance"}:
+            q.topic = "бизнес-правила"
         q.default = _pick_default(q.options, " ".join(f.recommendation for f in fs))
     risk = lambda q: (-SEV_W.get(q.priority, 1) * (1 + 0.25 * (len(q.fids) - 1)))  # noqa: E731
     rep.verdict.questions.sort(key=risk)

@@ -266,6 +266,14 @@ class ChainLLM(BaseLLM):
     и опирается на правила."""
     provider = "chain"
 
+    @property
+    def calls(self) -> int:  # все попытки всех провайдеров, включая повторы и неуспешные
+        return sum(m.calls for m in getattr(self, "members", []))
+
+    @calls.setter
+    def calls(self, v: int) -> None:  # BaseLLM.__init__ присваивает 0 — игнорируем
+        pass
+
     def __init__(self, members: list[BaseLLM]) -> None:
         super().__init__()
         if not members:
@@ -279,7 +287,6 @@ class ChainLLM(BaseLLM):
             try:
                 data = m.json(system, user)
                 with self._lock:
-                    self.calls += 1
                     self.usage[f"{m.provider}:{m.model}"] += 1
                 return data
             except LLMError as e:

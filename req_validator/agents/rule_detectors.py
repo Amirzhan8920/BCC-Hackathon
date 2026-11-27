@@ -25,12 +25,12 @@ VAGUE = {
     r"при необходимости": "criterion", r"по возможности": "criterion", r"как правило": "criterion",
     r"и т\.\s?д\.?": "list", r"и т\.\s?п\.?": "list", r"и др\.": "list", r"и далее": "list",
     r"в зависимости от": "criterion", r"но больше": "criterion", r"но меньше": "criterion", r"в течение операционного дня": "time",
-    r"в полночь": "tz",
+    r"в полночь": "tz", r"высок\w+ доступност\w*": "quality",
 }
 VAGUE_RE = re.compile(r"(?<![\w-])(" + "|".join(VAGUE) + r")(?![\w-])", re.I)
 # размытые метрики качества — ещё и нетестируемость
 UNTESTABLE_VAGUE = {"ux", "quality", "volume"}
-UNTESTABLE_EXTRA_RE = re.compile(r"(?<![\w-])(при плохом интернете|плохой связи|под нагрузкой|без задержек)(?![\w-])", re.I)
+UNTESTABLE_EXTRA_RE = re.compile(r"(?<![\w-])(при плохом интернете|плохой связи|под нагрузкой|без задержек|без сбоев)(?![\w-])", re.I)
 PERF_LIMIT_RE = re.compile(
     rf"((?:не более|не позднее|не дольше|в течение|за|до)\s+(?:{NUM}\s*(?:мс|миллисекунд\w*|секунд\w*|сек\b|минут\w*|с\b)|минуты|минуту))",
     re.I,
@@ -49,7 +49,7 @@ REFERENCE_RE = re.compile(
 UNREALISTIC_RE = re.compile(
     r"(?<![\w.,])(100\s*%(?:\s+\w+){0,3}(?:\s+без ложных срабатываний)?|всегда без ошибок|без ошибок|никогда не\s+\w+|"
     r"на всех устройствах|любых устройствах|в любое время без ограничений|без каких-либо ограничений|"
-    r"нулев\w+ (?:простоя|задержк\w*)|без ложных срабатываний)",
+    r"нулев\w+ (?:простоя|задержк\w*)|без ложных срабатываний|без (?:каких-либо )?сбоев)",
     re.I,
 )
 TERM_GROUPS = [
@@ -97,7 +97,11 @@ def _span(text: str, m: re.Match, group: int = 1) -> str:
     return m.group(group).strip(" ,.;:")
 
 
+TRAIL_RE = re.compile(r"(?:\s+(?:не|ни|и|или|а|но|в|во|на|по|с|со|при|для|от|до|что|как|к|у|о|об|из))+$", re.I)
+
+
 def _d(type_, span, sev, expl, rule_id, **kw) -> Defect:
+    span = TRAIL_RE.sub("", span.strip(" ,.;:")) or span  # «отменить запись не» → «отменить запись»
     return Defect(type=type_, span=span, severity=sev, explanation=expl, source="rule", rule_id=rule_id, **kw)
 
 
@@ -241,6 +245,15 @@ def detect_contradiction(p: Parsed, context: Iterable[tuple[str, str]] = ()) -> 
     m = SAME_BUT_RE.search(t)
     if m:
         out.append(_d("contradiction", m.group(1).strip(), "critical", "Утверждение противоречит само себе.", "con.self"))
+    # антонимы внутри одного требования: «не более одного …» и «… независимо от …», «бессрочно» и «удаляются через N лет»
+    for a, b, kind in ANTONYMS:
+        if kind not in ("count", "retention"):
+            continue
+        ma, mb = re.search(a, t, re.I), re.search(b, t, re.I)
+        if ma and mb and (ma.end() <= mb.start() or mb.end() <= ma.start()):
+            out.append(_d("contradiction", ma.group(1).strip(), "critical",
+                          f"Противоречит другой части этого же требования: «{mb.group(1).strip()}».", f"con.self.{kind}",
+                          related_span=mb.group(1).strip()))
     # API: изменение данных через GET, ошибка с кодом 200, 403 → 404, JSON при пустом теле
     if re.search(r"\bGET\b", t) and re.search(r"(сохран|измен|созда|удал|отмен|сброс|обнов|save|create|update|delete|remove|cancel|reset|set)", t, re.I):
         g = re.search(r"((?:REST type|метод)\W*GET)", t, re.I) or re.search(r"(GET)", t)

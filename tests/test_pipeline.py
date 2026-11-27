@@ -2,6 +2,7 @@ import json
 
 from conftest import EXAMPLE_MD, ROOT
 from fake_llm import FakeLLM
+from req_validator import prompts
 from req_validator.checker import run
 from req_validator.llm import NoLLM, parse_json
 from req_validator.report import render_markdown, write_report
@@ -65,3 +66,41 @@ def test_llm_segmenter_drops_fabricated():
     texts = " ".join(r.text for r in reqs)
     assert "Выдуманное" not in texts
     assert {"Ф-1", "Ф-2", "Ф-3", "Ф-4"} <= {r.doc_id for r in reqs}  # пропущенные ID добавлены
+
+
+class _ShortQuoteLLM(FakeLLM):
+    """Набор: модель возвращает замечание с цитатой «или» без rids — его нельзя привязать к Ф-3."""
+
+    def _raw(self, system, user):
+        if system == prompts.SET_SYSTEM:
+            return json.dumps({"verdicts": [], "findings": [
+                {"criterion": "Однозначность", "severity": "значительный", "rids": [], "quote": "или",
+                 "problem": "Союз «или» без условия выбора."}]}, ensure_ascii=False)
+        return super()._raw(system, user)
+
+
+def test_short_quote_is_not_bound_to_foreign_requirement():
+    rep = run(str(EXAMPLE_MD), _ShortQuoteLLM(), log=lambda m: None)
+    assert any(f.quote == "или" for f in rep.rejected)
+    assert not any(f.quote == "или" for f in rep.all_findings(True))
+
+
+def test_summary_groups_always_present_and_no_duplicate_lines():
+    import re as _re
+
+    rep = run(str(EXAMPLE_MD), NoLLM(), log=lambda m: None)
+    md = render_markdown(rep)
+    summary = md.split("### Критичные дефекты", 1)[1].split("## 6.", 1)[0]
+    for g in ("Непроверяемые формулировки", "Противоречия", "Неполные формулировки и пропуски"):
+        assert f"**{g}**" in summary
+    lines = _re.findall(r"^- (D-\d+) ", summary, _re.M)
+    crit = [f for f in rep.all_findings() if f.severity == "критичный"]
+    assert len(lines) == len(set(lines)) == len(crit)
+    assert "Экономия" not in md
+
+
+def test_nfr_testability_is_critical_and_in_untestable_group():
+    rep = run(str(EXAMPLE_MD), NoLLM(), log=lambda m: None)
+    md = render_markdown(rep)
+    block = md.split("**Непроверяемые формулировки**", 1)[1].split("**Противоречия**", 1)[0]
+    assert "в течение минуты" in block

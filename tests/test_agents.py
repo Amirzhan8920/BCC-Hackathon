@@ -200,7 +200,7 @@ def test_document_chain_falls_back():
     a.max_retries = 1
     b = ScriptedLLM(['{"ok": 1}'])
     ch = ChainLLM([a, b])
-    assert ch.json("s", "u") == {"ok": 1} and ch.calls == 1
+    assert ch.json("s", "u") == {"ok": 1} and ch.calls == 2  # все попытки, включая неуспешную у первого провайдера
     with pytest.raises(LLMError):
         ChainLLM([])
 

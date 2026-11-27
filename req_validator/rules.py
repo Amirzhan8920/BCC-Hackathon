@@ -21,6 +21,12 @@ PLACEHOLDER = re.compile(
     r"Да / Нет|\?\?\?)",
     re.I,
 )
+# мелкая/крупная единица одной валюты: (мелкая, крупная, подпись)
+UNIT_PAIRS = [
+    (r"тиын\w*", r"(тенге|₸|KZT)", "тиыны и тенге"),
+    (r"копе(?:йк|ек)\w*", r"(рубл\w*|₽|RUB)", "копейки и рубли"),
+    (r"цент\w*", r"(доллар\w*|\$|USD)", "центы и доллары"),
+]
 TIME_LIMIT = re.compile(r"в течение\s+(?:\d+\s+)?(?:секунд\w*|минут\w*|час\w*|мс|миллисекунд\w*)", re.I)
 
 
@@ -177,8 +183,8 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                     quote=_context(st, m),
                     problem="Ограничение по времени без условий измерения: от какого события отсчёт, "
                     "до какого (передано/доставлено), при какой нагрузке и для какой доли событий.",
-                    recommendation="Например: «95% push передаются в сервис отправки не позже 60 с после "
-                    "получения события, при нагрузке до N событий/с».",
+                    recommendation="Например: «95% событий обрабатываются не позже 60 с с момента получения, "
+                    "при нагрузке до N событий/с, время измеряется по меткам сервиса».",
                     question="От какого события и до какого считается время, для какой доли событий (95%, 99%?) "
                     "и при какой нагрузке?",
                     source="rule",
@@ -186,22 +192,22 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
             )
 
     low = text.lower()
-    # 5. разные единицы денежных сумм
-    if "тиын" in low and ("тенге" in low or "₸" in text):
-        m1 = re.search(r"[^,.;:\n|]*тиын[^,.;:\n|]*", text, re.I)
-        q1 = m1.group(0).strip() if m1 else _find_line(lines, "тиын")
-        out.append(
-            Finding(
-                criterion="Непротиворечивость",
-                severity="значительный",
-                quote=q1,
-                problem="Суммы хранятся в разных единицах (тиыны и тенге) без правила пересчёта и округления.",
-                recommendation="Зафиксировать единую единицу хранения или явное правило конвертации.",
-                question="В каких единицах хранятся и сравниваются суммы и как округляются тиыны: вниз, вверх или математически?",
-                scope="set",
-                source="rule",
+    # 5. разные единицы одной величины (мелкая/крупная денежная единица) без правила пересчёта
+    for small, big, pair in UNIT_PAIRS:
+        ms = re.search(rf"[^,.;:\n|]*{small}[^,.;:\n|]*", text, re.I)
+        if ms and re.search(big, text, re.I):
+            out.append(
+                Finding(
+                    criterion="Непротиворечивость",
+                    severity="значительный",
+                    quote=ms.group(0).strip(),
+                    problem=f"Суммы указаны в разных единицах ({pair}) без правила пересчёта и округления.",
+                    recommendation="Зафиксировать единую единицу хранения и сравнения или явное правило конвертации.",
+                    question=f"В каких единицах ({pair}) хранятся и сравниваются суммы и как округляется дробная часть?",
+                    scope="set",
+                    source="rule",
+                )
             )
-        )
     # 6. REST: изменение состояния через GET
     mget = re.search(r"REST type\W+GET", text, re.I)
     if mget:
@@ -237,19 +243,19 @@ def run_rules(doc: Document, reqs: list[Requirement]) -> list[Finding]:
                 source="rule",
             )
         )
-    # 8. ошибка внутри успешного кода
-    for m in re.finditer(r"#{2,6}\s*200\.[^\n]*\n(.*?)(?=\n#{2,6}\s|\Z)", text, re.S):
-        if re.search(r'"result"\s*:\s*"ERROR"', m.group(1)):
+    # 8. ошибка внутри успешного кода: цитата — реальная строка документа с признаком ошибки
+    for m in re.finditer(r"#{2,6}\s*(2\d\d)\.[^\n]*\n(.*?)(?=\n#{2,6}\s|\Z)", text, re.S):
+        code = m.group(1)
+        err = re.search(r'[^\n]*"(?:result|status)"\s*:\s*"(?:ERROR|FAIL\w*)"[^\n]*', m.group(2), re.I)
+        if err:
             out.append(
                 Finding(
                     criterion="Непротиворечивость",
                     severity="критичный",
-                    quote='{"result":"ERROR","message":"Проверьте сумму"}'
-                    if '{"result":"ERROR","message":"Проверьте сумму"}' in m.group(1)
-                    else '"result":"ERROR"',
-                    problem="Ошибка валидации возвращается с кодом 200, хотя для неверных параметров описан 400.",
+                    quote=err.group(0).strip().strip("`"),
+                    problem=f"Ответ с признаком ошибки описан в разделе успешного кода {code}, хотя для неверных параметров есть код 4xx.",
                     recommendation="Определить один способ сообщать об ошибке валидации (например, 400 + message).",
-                    question="Какой HTTP-код возвращается при неверной сумме: 200 с result=ERROR или 400?",
+                    question=f"Какой HTTP-код возвращается при ошибке валидации: {code} с признаком ошибки в теле или 400?",
                     scope="set",
                     source="rule",
                 )
